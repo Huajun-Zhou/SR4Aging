@@ -1,0 +1,8 @@
+figure_id,file_path,description
+Fig. 1,assets/framework.jpg,Overview of the strictly leak-free physics-guided LLM-assisted symbolic-regression workflow
+Fig. 3,paper_artifacts/revision/figures/fig3_prompt_template_revised.jpg,Five physics-guided prompting dimensions without hard-constraint wording or 1/x hints
+Fig. 4,paper_artifacts/revision/figures/fig4_diagnostic_feedback_loop_revised.png,Real archived closed-loop diagnostic feedback and Round 0->1->2 refinement trace (Shore A hardness Fold 2)
+Fig. 5,paper_artifacts/revision/figures/fig5_candidate_pareto_revised.png,Validation RMSE and inner five-fold CV RMSE vs. AST complexity on representative Fold 3
+Fig. 6,paper_artifacts/revision/figures/fig6_parity_fold3_revised.png,Representative parity and residual plots (Measured vs. Predicted) on canonical Fold 3 for XGBoost and G4
+Fig. 7,paper_artifacts/revision/figures/fig7_ablation_comparison.png,Complete 2x2 ablation (G1-G4) and baseline comparison across the canonical five-fold PB partition
+Fig. 8,paper_artifacts/revision/figures/fig8_logo_and_external_validation.png,PB LOTO/LOSO group extrapolation (Panels A-B) and external silicone-rubber 4-fold LOTO validation (Panel C)

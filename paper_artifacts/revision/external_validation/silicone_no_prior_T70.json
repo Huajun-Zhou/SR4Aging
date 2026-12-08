@@ -1,0 +1,1108 @@
+{
+  "timestamp_utc": "2026-12-04T17:31:15.345309+00:00",
+  "held_out_T_degC": 70,
+  "target": "F_over_F0",
+  "fold": 1,
+  "mode": "G3_LLM_SR_NoPrior",
+  "system_prompt": "You are a symbolic regression assistant modeling tabular target 'F_over_F0' from numerical features.\nYou have NO domain-specific physical priors for this task.\n\nAvailable input variables (observed training ranges):\n- CI_surface: min=0.02, max=0.3191, mean=0.17493\n- CI_core: min=0.02, max=0.1258, mean=0.067103\n- XLD_surface: min=1.8029, max=2.0837, mean=1.9675\n- XLD_core: min=1.7857, max=1.9369, mean=1.8571\n- T_degC: min=90, max=130, mean=109.31\n- RH_percent: min=50, max=85, mean=66.897\n- salt_fog_h_per_cycle: min=0, max=72, mean=27.31\n- compression_percent: min=10, max=20, mean=15.172\n\nAllowed mathematical operations for basis terms: +, -, *, /, **2, exp(), log(), sin(), cos().\nPropose compact symbolic regression models represented as linear combinations of 1 to 5 basis expressions (an intercept beta_0 is added automatically, and linear weights beta_j will be fitted by least squares on training data).\n\nReturn ONLY a valid JSON array of candidate objects. Each object MUST contain:\n- \"id\": short string identifier\n- \"basis_terms\": array of 1 to 5 valid SymPy/Python arithmetic expressions using ONLY the listed variable names (e.g., [\"w1\", \"w1*v3\", \"log(w3)\"])\n- \"rationale\": one-sentence justification\nDo NOT include numerical regression weights inside basis_terms (fitting is done numerically on the training split).\nAvoid dividing by variables whose training minimum is 0 (such as w2, v1, v2) or taking log() of non-positive variables.",
+  "rounds": [
+    {
+      "round": 0,
+      "temperature": 0.4,
+      "user_prompt": "Propose 8 diverse symbolic regression candidate models for target 'F_over_F0' using 1 to 5 basis terms per candidate. Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"linear_ci_xld_comp\",\n    \"basis_terms\": [\"CI_surface\", \"CI_core\", \"XLD_surface\", \"XLD_core\", \"compression_percent\"],\n    \"rationale\": \"Captures additive main effects from core/surface CI and XLD plus compression.\"\n  },\n  {\n    \"id\": \"environmental_main\",\n    \"basis_terms\": [\"T_degC\", \"RH_percent\", \"salt_fog_h_per_cycle\", \"compression_percent\", \"CI_surface\"],\n    \"rationale\": \"Models linear environmental exposure and compression effects with one surface CI term.\"\n  },\n  {\n    \"id\": \"pairwise_interactions\",\n    \"basis_terms\": [\"CI_surface*CI_core\", \"XLD_surface*XLD_core\", \"compression_percent*T_degC\", \"RH_percent*salt_fog_h_per_cycle\", \"CI_surface*XLD_surface\"],\n    \"rationale\": \"Adds key pairwise interactions among material, environmental, and compression variables.\"\n  },\n  {\n    \"id\": \"quadratic_material\",\n    \"basis_terms\": [\"CI_surface**2\", \"CI_core**2\", \"XLD_surface**2\", \"XLD_core**2\", \"compression_percent**2\"],\n    \"rationale\": \"Allows smooth quadratic curvature in the main material and compression variables.\"\n  },\n  {\n    \"id\": \"log_material\",\n    \"basis_terms\": [\"log(CI_surface)\", \"log(CI_core)\", \"log(XLD_surface)\", \"log(XLD_core)\", \"log(compression_percent)\"],\n    \"rationale\": \"Uses log transforms to represent multiplicative or saturating effects for positive variables.\"\n  },\n  {\n    \"id\": \"environmental_nonlinear\",\n    \"basis_terms\": [\"T_degC\", \"RH_percent\", \"salt_fog_h_per_cycle\", \"T_degC*RH_percent\", \"salt_fog_h_per_cycle*compression_percent\"],\n    \"rationale\": \"Combines environmental main effects with humidity-temperature and salt-compression interactions.\"\n  },\n  {\n    \"id\": \"ratios_interactions\",\n    \"basis_terms\": [\"CI_surface/XLD_surface\", \"CI_core/XLD_core\", \"compression_percent/T_degC\", \"salt_fog_h_per_cycle/RH_percent\", \"CI_surface*compression_percent\"],\n    \"rationale\": \"Uses scale-normalized ratios and a material-compression interaction while avoiding zero-denominator variables.\"\n  },\n  {\n    \"id\": \"smooth_trig_exp\",\n    \"basis_terms\": [\"sin(T_degC/10)\", \"cos(RH_percent/10)\", \"sin(compression_percent/5)\", \"exp(-salt_fog_h_per_cycle/50)\", \"CI_surface*RH_percent\"],\n    \"rationale\": \"Provides flexible periodic/saturating environmental basis terms plus a CI-humidity interaction.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 487,
+          "completion_tokens": 1762,
+          "total_tokens": 2249,
+          "prompt_tokens_details": {
+            "cached_tokens": 256
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1093
+          },
+          "prompt_cache_hit_tokens": 256,
+          "prompt_cache_miss_tokens": 231
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    },
+    {
+      "round": 1,
+      "temperature": 0.2,
+      "user_prompt": "Refinement round 1 for target 'F_over_F0'.\nBelow is the diagnostic feedback from fitting and evaluating the previous candidates on the training and validation splits:\n[\n  {\n    \"id\": \"environmental_main\",\n    \"basis_terms\": [\n      \"T_degC\",\n      \"RH_percent\",\n      \"salt_fog_h_per_cycle\",\n      \"compression_percent\",\n      \"CI_surface\"\n    ],\n    \"fitted_expression\": \"-1.83849*CI_surface + 0.000104296*RH_percent - 0.00153994*T_degC + 0.00252528*compression_percent + 2.17283e-5*salt_fog_h_per_cycle + 1.15018\",\n    \"train_rmse\": 0.01958,\n    \"inner_cv_rmse\": 0.02128,\n    \"val_rmse\": 0.02588,\n    \"complexity_ops\": 10,\n    \"error\": null\n  },\n  {\n    \"id\": \"ratios_interactions\",\n    \"basis_terms\": [\n      \"CI_surface/XLD_surface\",\n      \"CI_core/XLD_core\",\n      \"compression_percent/T_degC\",\n      \"salt_fog_h_per_cycle/RH_percent\",\n      \"CI_surface*compression_percent\"\n    ],\n    \"fitted_expression\": \"-0.705341*CI_core/XLD_core - 0.0094476*CI_surface*compression_percent - 3.11874*CI_surface/XLD_surface + 0.955936 + 0.526266*compression_percent/T_degC + 0.00160516*salt_fog_h_per_cycle/RH_percent\",\n    \"train_rmse\": 0.0297,\n    \"inner_cv_rmse\": 0.0347,\n    \"val_rmse\": 0.03332,\n    \"complexity_ops\": 15,\n    \"error\": null\n  },\n  {\n    \"id\": \"linear_ci_xld_comp\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"XLD_surface\",\n      \"XLD_core\",\n      \"compression_percent\"\n    ],\n    \"fitted_expression\": \"-0.734554*CI_core - 1.56205*CI_surface - 0.00447326*XLD_core - 0.125293*XLD_surface + 0.00202163*compression_percent + 1.25282\",\n    \"train_rmse\": 0.03074,\n    \"inner_cv_rmse\": 0.03556,\n    \"val_rmse\": 0.03706,\n    \"complexity_ops\": 10,\n    \"error\": null\n  },\n  {\n    \"id\": \"quadratic_material\",\n    \"basis_terms\": [\n      \"CI_surface**2\",\n      \"CI_core**2\",\n      \"XLD_surface**2\",\n      \"XLD_core**2\",\n      \"compression_percent**2\"\n    ],\n    \"fitted_expression\": \"-4.99746*CI_core**2 - 4.25961*CI_surface**2 + 0.00554967*XLD_core**2 - 0.175745*XLD_surface**2 + 8.55825e-5*compression_percent**2 + 1.55301\",\n    \"train_rmse\": 0.03391,\n    \"inner_cv_rmse\": 0.03834,\n    \"val_rmse\": 0.04297,\n    \"complexity_ops\": 15,\n    \"error\": null\n  },\n  {\n    \"id\": \"pairwise_interactions\",\n    \"basis_terms\": [\n      \"CI_surface*CI_core\",\n      \"XLD_surface*XLD_core\",\n      \"compression_percent*T_degC\",\n      \"RH_percent*salt_fog_h_per_cycle\",\n      \"CI_surface*XLD_surface\"\n    ],\n    \"fitted_expression\": \"-1.21493*CI_core*CI_surface - 0.858347*CI_surface*XLD_surface + 4.74917e-7*RH_percent*salt_fog_h_per_cycle + 9.38632e-7*T_degC*compression_percent - 0.0101324*XLD_core*XLD_surface + 1.05858\",\n    \"train_rmse\": 0.03264,\n    \"inner_cv_rmse\": 0.03908,\n    \"val_rmse\": 0.04274,\n    \"complexity_ops\": 15,\n    \"error\": null\n  },\n  {\n    \"id\": \"log_material\",\n    \"basis_terms\": [\n      \"log(CI_surface)\",\n      \"log(CI_core)\",\n      \"log(XLD_surface)\",\n      \"log(XLD_core)\",\n      \"log(compression_percent)\"\n    ],\n    \"fitted_expression\": \"-0.185851*log(CI_core) - 0.0928198*log(CI_surface) - 0.0163895*log(XLD_core) + 0.907274*log(XLD_surface) + 0.0228356*log(compression_percent) - 0.690283\",\n    \"train_rmse\": 0.04059,\n    \"inner_cv_rmse\": 0.04764,\n    \"val_rmse\": 0.03978,\n    \"complexity_ops\": 15,\n    \"error\": null\n  },\n  {\n    \"id\": \"smooth_trig_exp\",\n    \"basis_terms\": [\n      \"sin(T_degC/10)\",\n      \"cos(RH_percent/10)\",\n      \"sin(compression_percent/5)\",\n      \"exp(-salt_fog_h_per_cycle/50)\",\n      \"CI_surface*RH_percent\"\n    ],\n    \"fitted_expression\": \"-0.025944*CI_surface*RH_percent - 0.00119916*sin(T_degC/10) - 0.0108569*sin(compression_percent/5) - 0.185677*cos(RH_percent/10) + 0.985859 - 0.00367336*exp(-salt_fog_h_per_cycle/50)\",\n    \"train_rmse\": 0.05848,\n    \"inner_cv_rmse\": 0.0702,\n    \"val_rmse\": 0.05894,\n    \"complexity_ops\": 19,\n    \"error\": null\n  },\n  {\n    \"id\": \"environmental_nonlinear\",\n    \"basis_terms\": [\n      \"T_degC\",\n      \"RH_percent\",\n      \"salt_fog_h_per_cycle\",\n      \"T_degC*RH_percent\",\n      \"salt_fog_h_per_cycle*compression_percent\"\n    ],\n    \"fitted_expression\": \"2.38259e-6*RH_percent*T_degC - 0.000151523*RH_percent - 0.00259953*T_degC + 4.69644e-5*compression_percent*salt_fog_h_per_cycle - 0.000747754*salt_fog_h_per_cycle + 0.983237\",\n    \"train_rmse\": 0.19431,\n    \"inner_cv_rmse\": 0.19691,\n    \"val_rmse\": 0.19851,\n    \"complexity_ops\": 12,\n    \"error\": null\n  }\n]\n\nPropose 8 NEW or IMPROVED candidate models (avoid exact duplicates) to reduce validation and cross-validation RMSE. Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"env_plus_ci_core\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"T_degC\",\n      \"RH_percent\",\n      \"compression_percent\"\n    ],\n    \"rationale\": \"Adds the core CI material effect to the strongest environmental terms while dropping the weak salt-fog contribution.\"\n  },\n  {\n    \"id\": \"env_plus_xld_surface\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"XLD_surface\",\n      \"T_degC\",\n      \"RH_percent\",\n      \"compression_percent\"\n    ],\n    \"rationale\": \"Replaces the weak salt-fog term with surface XLD variation to capture additional material influence.\"\n  },\n  {\n    \"id\": \"env_ci_core_salt\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"T_degC\",\n      \"salt_fog_h_per_cycle\",\n      \"compression_percent\"\n    ],\n    \"rationale\": \"Uses both surface and core CI with thermal, salt-fog, and compression effects while omitting the smaller RH term.\"\n  },\n  {\n    \"id\": \"env_ci_comp_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface*compression_percent\",\n      \"T_degC\",\n      \"RH_percent\",\n      \"compression_percent\"\n    ],\n    \"rationale\": \"Allows the surface CI effect to vary with compression while retaining main thermal and humidity terms.\"\n  },\n  {\n    \"id\": \"env_ratio_surface\",\n    \"basis_terms\": [\n      \"CI_surface/XLD_surface\",\n      \"T_degC\",\n      \"RH_percent\",\n      \"salt_fog_h_per_cycle\",\n      \"compression_percent\"\n    ],\n    \"rationale\": \"Normalizes surface CI by surface XLD and keeps the main environmental linear effects.\"\n  },\n  {\n    \"id\": \"env_ratio_core_plus_surface\",\n    \"basis_terms\": [\n      \"CI_core/XLD_core\",\n      \"CI_surface\",\n      \"T_degC\",\n      \"compression_percent\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"rationale\": \"Combines a normalized core material ratio with raw surface CI and the stronger environmental drivers.\"\n  },\n  {\n    \"id\": \"env_quadratic_surface_ci\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"T_degC\",\n      \"RH_percent\",\n      \"compression_percent\"\n    ],\n    \"rationale\": \"Adds a quadratic surface CI response to capture nonlinear material degradation while keeping main environmental terms.\"\n  },\n  {\n    \"id\": \"material_env_compact\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"XLD_surface\",\n      \"T_degC\",\n      \"compression_percent\"\n    ],\n    \"rationale\": \"Compact material-and-environment model combining surface/core CI, surface XLD, temperature, and compression while omitting weak humidity/salt terms.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 2212,
+          "completion_tokens": 4804,
+          "total_tokens": 7016,
+          "prompt_tokens_details": {
+            "cached_tokens": 384
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4101
+          },
+          "prompt_cache_hit_tokens": 384,
+          "prompt_cache_miss_tokens": 1828
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    },
+    {
+      "round": 2,
+      "temperature": 0.2,
+      "user_prompt": "Refinement round 2 for target 'F_over_F0'.\nBelow is the diagnostic feedback from fitting and evaluating the previous candidates on the training and validation splits:\n[\n  {\n    \"id\": \"env_ci_comp_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface*compression_percent\",\n      \"T_degC\",\n      \"RH_percent\",\n      \"compression_percent\"\n    ],\n    \"fitted_expression\": \"0.0137054*CI_surface*compression_percent - 2.04709*CI_surface + 0.000105607*RH_percent - 0.00154084*T_degC + 0.000143613*compression_percent + 1.18695\",\n    \"train_rmse\": 0.01821,\n    \"inner_cv_rmse\": 0.02024,\n    \"val_rmse\": 0.02224,\n    \"complexity_ops\": 11,\n    \"error\": null\n  },\n  {\n    \"id\": \"env_quadratic_surface_ci\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"T_degC\",\n      \"RH_percent\",\n      \"compression_percent\"\n    ],\n    \"fitted_expression\": \"0.574899*CI_surface**2 - 2.02345*CI_surface + 0.000103287*RH_percent - 0.00153717*T_degC + 0.0025206*compression_percent + 1.15899\",\n    \"train_rmse\": 0.01905,\n    \"inner_cv_rmse\": 0.02075,\n    \"val_rmse\": 0.02524,\n    \"complexity_ops\": 11,\n    \"error\": null\n  },\n  {\n    \"id\": \"env_plus_xld_surface\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"XLD_surface\",\n      \"T_degC\",\n      \"RH_percent\",\n      \"compression_percent\"\n    ],\n    \"fitted_expression\": \"-1.81439*CI_surface + 9.13554e-5*RH_percent - 0.00152308*T_degC - 0.06318*XLD_surface + 0.00257722*compression_percent + 1.26911\",\n    \"train_rmse\": 0.01919,\n    \"inner_cv_rmse\": 0.02093,\n    \"val_rmse\": 0.02548,\n    \"complexity_ops\": 10,\n    \"error\": null\n  },\n  {\n    \"id\": \"material_env_compact\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"XLD_surface\",\n      \"T_degC\",\n      \"compression_percent\"\n    ],\n    \"fitted_expression\": \"-0.294575*CI_core - 1.71043*CI_surface - 0.00151501*T_degC - 0.0778192*XLD_surface + 0.00259052*compression_percent + 1.30452\",\n    \"train_rmse\": 0.01918,\n    \"inner_cv_rmse\": 0.02108,\n    \"val_rmse\": 0.02572,\n    \"complexity_ops\": 10,\n    \"error\": null\n  },\n  {\n    \"id\": \"env_ratio_core_plus_surface\",\n    \"basis_terms\": [\n      \"CI_core/XLD_core\",\n      \"CI_surface\",\n      \"T_degC\",\n      \"compression_percent\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"fitted_expression\": \"0.111542*CI_core/XLD_core - 1.85842*CI_surface - 0.00154636*T_degC + 0.00251366*compression_percent + 2.13233e-5*salt_fog_h_per_cycle + 1.15751\",\n    \"train_rmse\": 0.01966,\n    \"inner_cv_rmse\": 0.02147,\n    \"val_rmse\": 0.02567,\n    \"complexity_ops\": 11,\n    \"error\": null\n  },\n  {\n    \"id\": \"environmental_main\",\n    \"basis_terms\": [\n      \"T_degC\",\n      \"RH_percent\",\n      \"salt_fog_h_per_cycle\",\n      \"compression_percent\",\n      \"CI_surface\"\n    ],\n    \"fitted_expression\": \"-1.83849*CI_surface + 0.000104296*RH_percent - 0.00153994*T_degC + 0.00252528*compression_percent + 2.17283e-5*salt_fog_h_per_cycle + 1.15018\",\n    \"train_rmse\": 0.01958,\n    \"inner_cv_rmse\": 0.02128,\n    \"val_rmse\": 0.02588,\n    \"complexity_ops\": 10,\n    \"error\": null\n  },\n  {\n    \"id\": \"env_ci_core_salt\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"T_degC\",\n      \"salt_fog_h_per_cycle\",\n      \"compression_percent\"\n    ],\n    \"fitted_expression\": \"0.0177226*CI_core - 1.84436*CI_surface - 0.00154501*T_degC + 0.00251412*compression_percent + 2.1906e-5*salt_fog_h_per_cycle + 1.15772\",\n    \"train_rmse\": 0.01966,\n    \"inner_cv_rmse\": 0.0215,\n    \"val_rmse\": 0.02573,\n    \"complexity_ops\": 10,\n    \"error\": null\n  },\n  {\n    \"id\": \"env_plus_ci_core\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"T_degC\",\n      \"RH_percent\",\n      \"compression_percent\"\n    ],\n    \"fitted_expression\": \"0.0429644*CI_core - 1.85279*CI_surface + 0.000105586*RH_percent - 0.00154144*T_degC + 0.00253754*compression_percent + 1.15029\",\n    \"train_rmse\": 0.01958,\n    \"inner_cv_rmse\": 0.0214,\n    \"val_rmse\": 0.02584,\n    \"complexity_ops\": 10,\n    \"error\": null\n  }\n]\n\nPropose 8 NEW or IMPROVED candidate models (avoid exact duplicates) to reduce validation and cross-validation RMSE. Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"ci_comp_T_comp_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface*compression_percent\",\n      \"T_degC\",\n      \"compression_percent\",\n      \"T_degC*compression_percent\"\n    ],\n    \"rationale\": \"Retains the strongest CI-surface/compression interaction while allowing the compression effect to vary with temperature.\"\n  },\n  {\n    \"id\": \"ci_comp_ci_T_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface*compression_percent\",\n      \"CI_surface*T_degC\",\n      \"T_degC\",\n      \"compression_percent\"\n    ],\n    \"rationale\": \"Adds a CI-surface/temperature interaction to the best prior structure to capture coupled material-environment effects.\"\n  },\n  {\n    \"id\": \"ci_comp_rh_comp_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface*compression_percent\",\n      \"T_degC\",\n      \"compression_percent\",\n      \"RH_percent*compression_percent\"\n    ],\n    \"rationale\": \"Tests whether humidity modifies the compression effect instead of entering only as a weak additive RH term.\"\n  },\n  {\n    \"id\": \"ci_comp_quad_comp\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface*compression_percent\",\n      \"T_degC\",\n      \"compression_percent\",\n      \"compression_percent**2\"\n    ],\n    \"rationale\": \"Adds curvature in compression while preserving the beneficial CI-surface/compression interaction and dropping weak RH.\"\n  },\n  {\n    \"id\": \"log_ci_comp_interaction\",\n    \"basis_terms\": [\n      \"log(CI_surface)\",\n      \"CI_surface*compression_percent\",\n      \"T_degC\",\n      \"RH_percent\",\n      \"compression_percent\"\n    ],\n    \"rationale\": \"Replaces linear CI-surface with a log transform to capture possible saturation while keeping the key interaction.\"\n  },\n  {\n    \"id\": \"comp_log_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface*log(compression_percent)\",\n      \"T_degC\",\n      \"RH_percent\",\n      \"log(compression_percent)\"\n    ],\n    \"rationale\": \"Uses log-compression and a CI-surface/log-compression interaction to model diminishing compression returns.\"\n  },\n  {\n    \"id\": \"ci_ratio_comp_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface*compression_percent\",\n      \"CI_surface/CI_core\",\n      \"T_degC\",\n      \"compression_percent\"\n    ],\n    \"rationale\": \"Adds the surface-to-core chloride ratio as a compact material contrast term alongside the proven interaction.\"\n  },\n  {\n    \"id\": \"xld_ratio_comp_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface*compression_percent\",\n      \"T_degC\",\n      \"compression_percent\",\n      \"XLD_surface/XLD_core\"\n    ],\n    \"rationale\": \"Tests relative XLD surface/core behavior as an alternative explanatory term while retaining the CI-surface/compression interaction.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 2040,
+          "completion_tokens": 6212,
+          "total_tokens": 8252,
+          "prompt_tokens_details": {
+            "cached_tokens": 384
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 5464
+          },
+          "prompt_cache_hit_tokens": 384,
+          "prompt_cache_miss_tokens": 1656
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    }
+  ],
+  "total_candidates_evaluated": 24,
+  "valid_candidates_count": 24,
+  "selected": {
+    "id": "ci_comp_ci_T_interaction",
+    "basis_terms": [
+      "CI_surface",
+      "CI_surface*compression_percent",
+      "CI_surface*T_degC",
+      "T_degC",
+      "compression_percent"
+    ],
+    "rationale": "Adds a CI-surface/temperature interaction to the best prior structure to capture coupled material-environment effects.",
+    "round": 2,
+    "expression": "-0.00923107*CI_surface*T_degC + 0.0175935*CI_surface*compression_percent - 1.1015*CI_surface + 0.000104981*T_degC - 0.00055444*compression_percent + 1.02663",
+    "coefficients": [
+      1.026632099391661,
+      -1.1014954969473918,
+      0.01759346866259913,
+      -0.009231074672818201,
+      0.00010498090730880331,
+      -0.0005544398960229927
+    ],
+    "train_metrics": {
+      "rmse": 0.01031013990501608,
+      "mae": 0.008326855746539024,
+      "r2": 0.9972931075020092
+    },
+    "val_metrics": {
+      "rmse": 0.012630817570993026,
+      "mae": 0.010506526824210232,
+      "r2": 0.9961490901788497
+    },
+    "inner_cv_rmse": 0.010909248193616614,
+    "complexity": {
+      "operation_count": 12,
+      "symbol_count": 3,
+      "n_params": 6,
+      "complexity_score": 13.5
+    },
+    "physics_audit": {
+      "parse_ok": true,
+      "domain_safe": true,
+      "train_finite_fraction": 1.0,
+      "box_finite_fraction": 1.0,
+      "positive_over_train_box": true,
+      "pred_train_min": 0.3868490003199999,
+      "pred_train_max": 0.9954066639999999,
+      "pred_box_min": 0.40039538482777237,
+      "pred_box_max": 0.9934215883924126,
+      "monotonicity_pass_rate": 1.0,
+      "any_violation": false,
+      "checks": [
+        {
+          "feature": "CI_surface",
+          "expected_direction": "decreasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            0.02,
+            0.3191
+          ]
+        },
+        {
+          "feature": "CI_core",
+          "expected_direction": "decreasing",
+          "status": "neutral_absent",
+          "pass": true,
+          "violation_fraction": 0.0
+        },
+        {
+          "feature": "XLD_surface",
+          "expected_direction": "decreasing",
+          "status": "neutral_absent",
+          "pass": true,
+          "violation_fraction": 0.0
+        },
+        {
+          "feature": "T_degC",
+          "expected_direction": "decreasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            90.0,
+            130.0
+          ]
+        }
+      ]
+    },
+    "selection_loss": 0.05982920267573181,
+    "error": null,
+    "test_metrics": {
+      "rmse": 0.012227230822861332,
+      "mae": 0.008981360146833334,
+      "r2": 0.9867649949379625
+    }
+  },
+  "shortlist_top10": [
+    {
+      "id": "ci_comp_ci_T_interaction",
+      "basis_terms": [
+        "CI_surface",
+        "CI_surface*compression_percent",
+        "CI_surface*T_degC",
+        "T_degC",
+        "compression_percent"
+      ],
+      "rationale": "Adds a CI-surface/temperature interaction to the best prior structure to capture coupled material-environment effects.",
+      "round": 2,
+      "expression": "-0.00923107*CI_surface*T_degC + 0.0175935*CI_surface*compression_percent - 1.1015*CI_surface + 0.000104981*T_degC - 0.00055444*compression_percent + 1.02663",
+      "coefficients": [
+        1.026632099391661,
+        -1.1014954969473918,
+        0.01759346866259913,
+        -0.009231074672818201,
+        0.00010498090730880331,
+        -0.0005544398960229927
+      ],
+      "train_metrics": {
+        "rmse": 0.01031013990501608,
+        "mae": 0.008326855746539024,
+        "r2": 0.9972931075020092
+      },
+      "val_metrics": {
+        "rmse": 0.012630817570993026,
+        "mae": 0.010506526824210232,
+        "r2": 0.9961490901788497
+      },
+      "inner_cv_rmse": 0.010909248193616614,
+      "complexity": {
+        "operation_count": 12,
+        "symbol_count": 3,
+        "n_params": 6,
+        "complexity_score": 13.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.3868490003199999,
+        "pred_train_max": 0.9954066639999999,
+        "pred_box_min": 0.40039538482777237,
+        "pred_box_max": 0.9934215883924126,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3191
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              90.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.05982920267573181,
+      "error": null
+    },
+    {
+      "id": "ci_ratio_comp_interaction",
+      "basis_terms": [
+        "CI_surface",
+        "CI_surface*compression_percent",
+        "CI_surface/CI_core",
+        "T_degC",
+        "compression_percent"
+      ],
+      "rationale": "Adds the surface-to-core chloride ratio as a compact material contrast term alongside the proven interaction.",
+      "round": 2,
+      "expression": "0.0137236*CI_surface*compression_percent - 2.01699*CI_surface - 0.00156295*T_degC + 0.000116892*compression_percent + 1.20694 - 0.00644004*CI_surface/CI_core",
+      "coefficients": [
+        1.2069375113117593,
+        -2.0169909567925473,
+        0.013723580860818934,
+        -0.006440043271601534,
+        -0.0015629537856172587,
+        0.00011689220530642258
+      ],
+      "train_metrics": {
+        "rmse": 0.017928499010669927,
+        "mae": 0.014701253412207297,
+        "r2": 0.9918147913502403
+      },
+      "val_metrics": {
+        "rmse": 0.02091973381745231,
+        "mae": 0.016582250424609847,
+        "r2": 0.9894363809284461
+      },
+      "inner_cv_rmse": 0.020002225764984023,
+      "complexity": {
+        "operation_count": 12,
+        "symbol_count": 4,
+        "n_params": 6,
+        "complexity_score": 14.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.41256073124510384,
+        "pred_train_max": 1.02732194,
+        "pred_box_min": 0.3828842072766282,
+        "pred_box_max": 1.0090223952539346,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3191
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              0.02,
+              0.1258
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              90.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.10348323824681178,
+      "error": null
+    },
+    {
+      "id": "xld_ratio_comp_interaction",
+      "basis_terms": [
+        "CI_surface",
+        "CI_surface*compression_percent",
+        "T_degC",
+        "compression_percent",
+        "XLD_surface/XLD_core"
+      ],
+      "rationale": "Tests relative XLD surface/core behavior as an alternative explanatory term while retaining the CI-surface/compression interaction.",
+      "round": 2,
+      "expression": "0.0137042*CI_surface*compression_percent - 2.03405*CI_surface - 0.00152888*T_degC + 0.000137794*compression_percent + 1.26566 - 0.0709105*XLD_surface/XLD_core",
+      "coefficients": [
+        1.2656564829044388,
+        -2.034046570148206,
+        0.013704206063901294,
+        -0.0015288800679093882,
+        0.0001377940274439559,
+        -0.07091050262415916
+      ],
+      "train_metrics": {
+        "rmse": 0.018119233878277616,
+        "mae": 0.014967229217978948,
+        "r2": 0.9916397059473351
+      },
+      "val_metrics": {
+        "rmse": 0.02152499539738125,
+        "mae": 0.017214532105939855,
+        "r2": 0.9888162729803537
+      },
+      "inner_cv_rmse": 0.020163597414047614,
+      "complexity": {
+        "operation_count": 12,
+        "symbol_count": 5,
+        "n_params": 6,
+        "complexity_score": 14.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.4152434535282852,
+        "pred_train_max": 1.026616830882572,
+        "pred_box_min": 0.41744047365787507,
+        "pred_box_max": 0.9931366800525209,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3191
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              1.8029,
+              2.0837
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              90.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.10552955897803903,
+      "error": null
+    },
+    {
+      "id": "ci_comp_quad_comp",
+      "basis_terms": [
+        "CI_surface",
+        "CI_surface*compression_percent",
+        "T_degC",
+        "compression_percent",
+        "compression_percent**2"
+      ],
+      "rationale": "Adds curvature in compression while preserving the beneficial CI-surface/compression interaction and dropping weak RH.",
+      "round": 2,
+      "expression": "0.0136965*CI_surface*compression_percent - 2.04691*CI_surface - 0.00154549*T_degC + 6.38885e-6*compression_percent**2 - 5.68782e-5*compression_percent + 1.19592",
+      "coefficients": [
+        1.195924514822469,
+        -2.046908705812351,
+        0.013696509013516963,
+        -0.0015454859046057747,
+        -5.687823294655508e-05,
+        6.3888454224314154e-06
+      ],
+      "train_metrics": {
+        "rmse": 0.018302891338429654,
+        "mae": 0.015076166195759718,
+        "r2": 0.9914693662981318
+      },
+      "val_metrics": {
+        "rmse": 0.022083675516959334,
+        "mae": 0.01722617136355518,
+        "r2": 0.9882281928696315
+      },
+      "inner_cv_rmse": 0.020333018296272348,
+      "complexity": {
+        "operation_count": 12,
+        "symbol_count": 3,
+        "n_params": 6,
+        "complexity_score": 13.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.41292516700000004,
+        "pred_train_max": 1.022784276,
+        "pred_box_min": 0.4169360396632379,
+        "pred_box_max": 0.9991119590867995,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3191
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              90.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.10746487351863768,
+      "error": null
+    },
+    {
+      "id": "env_ci_comp_interaction",
+      "basis_terms": [
+        "CI_surface",
+        "CI_surface*compression_percent",
+        "T_degC",
+        "RH_percent",
+        "compression_percent"
+      ],
+      "rationale": "Allows the surface CI effect to vary with compression while retaining main thermal and humidity terms.",
+      "round": 1,
+      "expression": "0.0137054*CI_surface*compression_percent - 2.04709*CI_surface + 0.000105607*RH_percent - 0.00154084*T_degC + 0.000143613*compression_percent + 1.18695",
+      "coefficients": [
+        1.1869476486846335,
+        -2.0470862197015562,
+        0.013705426596193884,
+        -0.001540840966757238,
+        0.0001056073425751126,
+        0.0001436134282933009
+      ],
+      "train_metrics": {
+        "rmse": 0.018209712999706626,
+        "mae": 0.014959876060470183,
+        "r2": 0.99155600255206
+      },
+      "val_metrics": {
+        "rmse": 0.022235747179427796,
+        "mae": 0.017569685874849326,
+        "r2": 0.9880655096301577
+      },
+      "inner_cv_rmse": 0.020240825656808514,
+      "complexity": {
+        "operation_count": 11,
+        "symbol_count": 4,
+        "n_params": 6,
+        "complexity_score": 13.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.41117830720000004,
+        "pred_train_max": 1.024663615,
+        "pred_box_min": 0.42672762956504207,
+        "pred_box_max": 1.0085482449466558,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3191
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              90.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.10767758778458225,
+      "error": null
+    },
+    {
+      "id": "comp_log_interaction",
+      "basis_terms": [
+        "CI_surface",
+        "CI_surface*log(compression_percent)",
+        "T_degC",
+        "RH_percent",
+        "log(compression_percent)"
+      ],
+      "rationale": "Uses log-compression and a CI-surface/log-compression interaction to model diminishing compression returns.",
+      "round": 2,
+      "expression": "0.197728*CI_surface*log(compression_percent) - 2.36532*CI_surface + 0.000105607*RH_percent - 0.00154084*T_degC + 0.00207191*log(compression_percent) + 1.18361",
+      "coefficients": [
+        1.1836130376570047,
+        -2.3653163102305843,
+        0.1977274873437825,
+        -0.0015408409667949428,
+        0.00010560734245269148,
+        0.002071907739455214
+      ],
+      "train_metrics": {
+        "rmse": 0.018209712999706647,
+        "mae": 0.014959876047545713,
+        "r2": 0.99155600255206
+      },
+      "val_metrics": {
+        "rmse": 0.02223574749928556,
+        "mae": 0.017569686045662097,
+        "r2": 0.9880655092868061
+      },
+      "inner_cv_rmse": 0.02024082562731235,
+      "complexity": {
+        "operation_count": 13,
+        "symbol_count": 4,
+        "n_params": 6,
+        "complexity_score": 15.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.4111733972775674,
+        "pred_train_max": 1.024658285674605,
+        "pred_box_min": 0.417145152410349,
+        "pred_box_max": 1.0007941382893815,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3191
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              90.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.10767758860535134,
+      "error": null
+    },
+    {
+      "id": "ci_comp_rh_comp_interaction",
+      "basis_terms": [
+        "CI_surface",
+        "CI_surface*compression_percent",
+        "T_degC",
+        "compression_percent",
+        "RH_percent*compression_percent"
+      ],
+      "rationale": "Tests whether humidity modifies the compression effect instead of entering only as a weak additive RH term.",
+      "round": 2,
+      "expression": "0.0137067*CI_surface*compression_percent - 2.04711*CI_surface + 7.62586e-6*RH_percent*compression_percent - 0.00153878*T_degC - 0.000366745*compression_percent + 1.19381",
+      "coefficients": [
+        1.1938140257534111,
+        -2.0471115314702524,
+        0.013706714287473335,
+        -0.0015387838491755705,
+        -0.0003667447896344454,
+        7.625857312445729e-06
+      ],
+      "train_metrics": {
+        "rmse": 0.018179087598272463,
+        "mae": 0.0148966473683748,
+        "r2": 0.9915843811818562
+      },
+      "val_metrics": {
+        "rmse": 0.02226442253102641,
+        "mae": 0.017592882042676145,
+        "r2": 0.9880347082028079
+      },
+      "inner_cv_rmse": 0.02020736517036699,
+      "complexity": {
+        "operation_count": 12,
+        "symbol_count": 4,
+        "n_params": 6,
+        "complexity_score": 14.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.41173297360000005,
+        "pred_train_max": 1.025489342,
+        "pred_box_min": 0.416263237753279,
+        "pred_box_max": 1.0003274906880077,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3191
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              90.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.10768119195798591,
+      "error": null
+    },
+    {
+      "id": "ci_comp_T_comp_interaction",
+      "basis_terms": [
+        "CI_surface",
+        "CI_surface*compression_percent",
+        "T_degC",
+        "compression_percent",
+        "T_degC*compression_percent"
+      ],
+      "rationale": "Retains the strongest CI-surface/compression interaction while allowing the compression effect to vary with temperature.",
+      "round": 2,
+      "expression": "0.0136982*CI_surface*compression_percent - 2.04693*CI_surface - 1.46824e-7*T_degC*compression_percent - 0.00154331*T_degC + 0.00015055*compression_percent + 1.19442",
+      "coefficients": [
+        1.1944151539655792,
+        -2.046932979256511,
+        0.013698159887285951,
+        -0.0015433147769705377,
+        0.0001505501173651698,
+        -1.4682373671561866e-07
+      ],
+      "train_metrics": {
+        "rmse": 0.01830288757912713,
+        "mae": 0.015076290971593348,
+        "r2": 0.9914693698024118
+      },
+      "val_metrics": {
+        "rmse": 0.022083271352132942,
+        "mae": 0.01722664586905892,
+        "r2": 0.9882286237496128
+      },
+      "inner_cv_rmse": 0.020472056926708733,
+      "complexity": {
+        "operation_count": 12,
+        "symbol_count": 3,
+        "n_params": 6,
+        "complexity_score": 13.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.41295217839999987,
+        "pred_train_max": 1.0228094968,
+        "pred_box_min": 0.41699039136713667,
+        "pred_box_max": 0.9991708398202969,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3191
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              90.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.1077794840259917,
+      "error": null
+    },
+    {
+      "id": "env_quadratic_surface_ci",
+      "basis_terms": [
+        "CI_surface",
+        "CI_surface**2",
+        "T_degC",
+        "RH_percent",
+        "compression_percent"
+      ],
+      "rationale": "Adds a quadratic surface CI response to capture nonlinear material degradation while keeping main environmental terms.",
+      "round": 1,
+      "expression": "0.574899*CI_surface**2 - 2.02345*CI_surface + 0.000103287*RH_percent - 0.00153717*T_degC + 0.0025206*compression_percent + 1.15899",
+      "coefficients": [
+        1.1589943764637944,
+        -2.0234525117916347,
+        0.5748985567527123,
+        -0.0015371724478796312,
+        0.00010328732241107326,
+        0.0025206026757345927
+      ],
+      "train_metrics": {
+        "rmse": 0.019054366424777446,
+        "mae": 0.015554404098109747,
+        "r2": 0.9907544890630505
+      },
+      "val_metrics": {
+        "rmse": 0.025244951717077083,
+        "mae": 0.020291616479189162,
+        "r2": 0.9846166999054807
+      },
+      "inner_cv_rmse": 0.02074523526886791,
+      "complexity": {
+        "operation_count": 11,
+        "symbol_count": 4,
+        "n_params": 6,
+        "complexity_score": 13.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.42619055479296,
+        "pred_train_max": 1.0395970546,
+        "pred_box_min": 0.44016354056303486,
+        "pred_box_max": 1.0182683077349415,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3191
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              90.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.1171749143001338,
+      "error": null
+    },
+    {
+      "id": "env_plus_xld_surface",
+      "basis_terms": [
+        "CI_surface",
+        "XLD_surface",
+        "T_degC",
+        "RH_percent",
+        "compression_percent"
+      ],
+      "rationale": "Replaces the weak salt-fog term with surface XLD variation to capture additional material influence.",
+      "round": 1,
+      "expression": "-1.81439*CI_surface + 9.13554e-5*RH_percent - 0.00152308*T_degC - 0.06318*XLD_surface + 0.00257722*compression_percent + 1.26911",
+      "coefficients": [
+        1.2691051814194203,
+        -1.8143900740211683,
+        -0.0631799476267648,
+        -0.0015230796545546547,
+        9.135538174626838e-05,
+        0.0025772232957704
+      ],
+      "train_metrics": {
+        "rmse": 0.019190943254012275,
+        "mae": 0.01551845938190691,
+        "r2": 0.9906214751410427
+      },
+      "val_metrics": {
+        "rmse": 0.025483801034917593,
+        "mae": 0.020672873605879518,
+        "r2": 0.9843242317316919
+      },
+      "inner_cv_rmse": 0.020930837411642443,
+      "complexity": {
+        "operation_count": 10,
+        "symbol_count": 5,
+        "n_params": 6,
+        "complexity_score": 12.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.42532990400000004,
+        "pred_train_max": 1.0394352089999999,
+        "pred_box_min": 0.4316718268801313,
+        "pred_box_max": 1.0147068192576514,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3191
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              1.8029,
+              2.0837
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              90.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.11825929877091121,
+      "error": null
+    }
+  ],
+  "rejected_examples": []
+}

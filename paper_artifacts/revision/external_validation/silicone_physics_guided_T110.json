@@ -1,0 +1,1655 @@
+{
+  "timestamp_utc": "2026-12-04T17:38:37.543755+00:00",
+  "held_out_T_degC": 110,
+  "target": "F_over_F0",
+  "fold": 3,
+  "mode": "G4_Physics_Guided_LLM_SR",
+  "system_prompt": "You are an expert computational materials scientist performing Physics-Guided Symbolic Regression for multi-field thermo-oxidative aging of filled silicone rubber gaskets (target: F_over_F0, normalized mechanical contact-force retention F/F0).\n\n## 1. Domain Variable Semantics\n- CI_surface: Near-surface FTIR carbonyl oxidation index (dimensionless, strictly positive)\n- CI_core: Bulk/core FTIR carbonyl oxidation index (dimensionless, strictly positive)\n- XLD_surface: Near-surface crosslink density (1e-4 mol/cm^3, strictly positive)\n- XLD_core: Bulk/core crosslink density (1e-4 mol/cm^3, strictly positive)\n- T_degC: Aging temperature (deg C)\n- RH_percent: Relative humidity (%)\n- salt_fog_h_per_cycle: Salt-fog exposure hours per cycle (h; note can be 0)\n- compression_percent: Applied static compression strain (%)\n\nObserved training-split ranges (strictly training data only):\n- CI_surface: min=0.02, max=0.3073, mean=0.14403\n- CI_core: min=0.02, max=0.1272, mean=0.056509\n- XLD_surface: min=1.8029, max=2.0857, mean=1.9665\n- XLD_core: min=1.7912, max=1.9268, mean=1.8578\n- T_degC: min=70, max=130, mean=92.759\n- RH_percent: min=50, max=85, mean=69.31\n- salt_fog_h_per_cycle: min=0, max=72, mean=33.103\n- compression_percent: min=10, max=20, mean=15.172\n\n## 2. Literature-Grounded Soft Monotonicity Priors\n- CI_surface: expected trend is decreasing with respect to F_over_F0 (surface carbonyl oxidation tracks thermo-oxidative degradation and lowers force retention)\n- CI_core: expected trend is decreasing with respect to F_over_F0 (bulk oxidation reduces elastic recovery and contact-force retention)\n- XLD_surface: expected trend is decreasing with respect to F_over_F0 (oxidative post-crosslinking increases compression set and reduces retained contact force)\n- T_degC: expected trend is decreasing with respect to F_over_F0 (higher aging temperature accelerates viscoelastic stress relaxation and chemical degradation)\n\n## 3. Five Guiding Principles\n1. Physical Monotonicity: Prefer forms respecting the directional priors over the training domain.\n2. Non-Periodic Smooth Operators: Restrict operations to {+, -, *, /, **2, exp(), log()}. Do NOT use sin or cos.\n3. Modular Structure: Favor compact additive/ratio/exponential combinations capturing oxidation- and network-driven force relaxation.\n4. Parsimony (Occam's Razor): Use 1 to 4 basis terms per candidate.\n5. Numerical Fitting & Domain Safety: Provide symbolic basis_terms only (intercept and linear weights fitted by OLS on train); never place zero-capable variables (salt_fog_h_per_cycle) in denominators or log().\n\nReturn ONLY a valid JSON array of candidate objects with keys: id, basis_terms (array of 1-4 SymPy expressions), rationale.\n",
+  "rounds": [
+    {
+      "round": 0,
+      "temperature": 0.4,
+      "user_prompt": "Propose 8 diverse, compact, physically plausible symbolic candidate models for target 'F_over_F0'. Cover a range of complexities from 1 to 4 basis terms (including simple linear/inverse/logarithmic/exponential/ratio and quadratic modifier candidates). Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"cand_01_linear_surface_oxidation\",\n    \"basis_terms\": [\n      \"CI_surface\"\n    ],\n    \"rationale\": \"Parsimonious linear surface-carbonyl model; a negative OLS weight directly respects the decreasing F_over_F0 prior with CI_surface.\"\n  },\n  {\n    \"id\": \"cand_02_inverse_surface_oxidation\",\n    \"basis_terms\": [\n      \"1/(1 + CI_surface)\"\n    ],\n    \"rationale\": \"Bounded inverse surface-oxidation term; it decreases monotonically with CI_surface, and a positive OLS weight captures saturation of surface degradation.\"\n  },\n  {\n    \"id\": \"cand_03_log_surface_core_oxidation\",\n    \"basis_terms\": [\n      \"log(1 + CI_surface)\",\n      \"log(1 + CI_core)\"\n    ],\n    \"rationale\": \"Saturating logarithmic surface/core oxidation basis; expected negative weights represent carbonyl accumulation lowering retained contact force.\"\n  },\n  {\n    \"id\": \"cand_04_linear_thermal_network\",\n    \"basis_terms\": [\n      \"T_degC\",\n      \"XLD_surface\"\n    ],\n    \"rationale\": \"Linear thermal and surface crosslink-density terms; negative weights encode thermal relaxation and oxidative post-crosslinking as retention reducers.\"\n  },\n  {\n    \"id\": \"cand_05_linear_oxidation_thermal\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"T_degC\"\n    ],\n    \"rationale\": \"Additive linear oxidation and temperature model; simple monotone terms with expected negative weights match the stated degradation priors.\"\n  },\n  {\n    \"id\": \"cand_06_exponential_inverse_network\",\n    \"basis_terms\": [\n      \"exp(-CI_surface)\",\n      \"1/(1 + CI_core)\",\n      \"XLD_surface\"\n    ],\n    \"rationale\": \"Bounded exponential/inverse oxidation transforms plus surface crosslink density; allows nonlinear oxidation saturation while keeping smooth monotone degradation responses.\"\n  },\n  {\n    \"id\": \"cand_07_log_thermal_salt_modular\",\n    \"basis_terms\": [\n      \"log(1 + CI_surface)\",\n      \"log(1 + CI_core)\",\n      \"T_degC\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"rationale\": \"Four-term modular oxidation/thermal/salt-fog model; uses only safe log arguments and a linear salt-fog term, with expected negative weights for degradation drivers.\"\n  },\n  {\n    \"id\": \"cand_08_quadratic_humidity_compression\",\n    \"basis_terms\": [\n      \"CI_surface**2\",\n      \"T_degC\",\n      \"RH_percent\",\n      \"compression_percent**2\"\n    ],\n    \"rationale\": \"Quadratic surface-oxidation modifier plus thermal, humidity, and compression modifiers; negative weights on increasing terms capture retention loss, with quadratic compression representing mechanical loading severity.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 809,
+          "completion_tokens": 5390,
+          "total_tokens": 6199,
+          "prompt_tokens_details": {
+            "cached_tokens": 640
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4723
+          },
+          "prompt_cache_hit_tokens": 640,
+          "prompt_cache_miss_tokens": 169
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    },
+    {
+      "round": 1,
+      "temperature": 0.2,
+      "user_prompt": "Refinement round 1 for target 'F_over_F0'.\nBelow is the machine-readable diagnostic feedback from fitting and evaluating the previous candidates on the training and validation splits:\n[\n  {\n    \"id\": \"cand_05_linear_oxidation_thermal\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"T_degC\"\n    ],\n    \"fitted_expression\": \"-0.666153*CI_core - 1.51292*CI_surface - 0.00114256*T_degC + 1.13544\",\n    \"train_rmse\": 0.02739,\n    \"inner_cv_rmse\": 0.03304,\n    \"val_rmse\": 0.02979,\n    \"complexity_ops\": 6,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"cand_07_log_thermal_salt_modular\",\n    \"basis_terms\": [\n      \"log(1 + CI_surface)\",\n      \"log(1 + CI_core)\",\n      \"T_degC\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"fitted_expression\": \"-0.0011652*T_degC - 3.33867e-5*salt_fog_h_per_cycle - 1.17325*log(CI_core + 1) - 1.56343*log(CI_surface + 1) + 1.15149\",\n    \"train_rmse\": 0.02779,\n    \"inner_cv_rmse\": 0.03359,\n    \"val_rmse\": 0.03062,\n    \"complexity_ops\": 12,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"cand_01_linear_surface_oxidation\",\n    \"basis_terms\": [\n      \"CI_surface\"\n    ],\n    \"fitted_expression\": \"1.03804 - 1.83384*CI_surface\",\n    \"train_rmse\": 0.03853,\n    \"inner_cv_rmse\": 0.04455,\n    \"val_rmse\": 0.04283,\n    \"complexity_ops\": 2,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"cand_02_inverse_surface_oxidation\",\n    \"basis_terms\": [\n      \"1/(1 + CI_surface)\"\n    ],\n    \"fitted_expression\": \"-1.32161 + 2.37935/(CI_surface + 1)\",\n    \"train_rmse\": 0.04256,\n    \"inner_cv_rmse\": 0.04885,\n    \"val_rmse\": 0.04508,\n    \"complexity_ops\": 3,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"cand_03_log_surface_core_oxidation\",\n    \"basis_terms\": [\n      \"log(1 + CI_surface)\",\n      \"log(1 + CI_core)\"\n    ],\n    \"fitted_expression\": \"-1.84747*log(CI_core + 1) - 1.44242*log(CI_surface + 1) + 1.0632\",\n    \"train_rmse\": 0.03826,\n    \"inner_cv_rmse\": 0.04492,\n    \"val_rmse\": 0.04419,\n    \"complexity_ops\": 8,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"cand_08_quadratic_humidity_compression\",\n    \"basis_terms\": [\n      \"CI_surface**2\",\n      \"T_degC\",\n      \"RH_percent\",\n      \"compression_percent**2\"\n    ],\n    \"fitted_expression\": \"-5.51385*CI_surface**2 + 2.73998e-5*RH_percent - 0.00099245*T_degC + 6.65918e-5*compression_percent**2 + 1.01595\",\n    \"train_rmse\": 0.0464,\n    \"inner_cv_rmse\": 0.05161,\n    \"val_rmse\": 0.05506,\n    \"complexity_ops\": 10,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"cand_04_linear_thermal_network\",\n    \"basis_terms\": [\n      \"T_degC\",\n      \"XLD_surface\"\n    ],\n    \"fitted_expression\": \"-0.00347263*T_degC - 1.44418*XLD_surface + 3.93603\",\n    \"train_rmse\": 0.12171,\n    \"inner_cv_rmse\": 0.1148,\n    \"val_rmse\": 0.16196,\n    \"complexity_ops\": 4,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"cand_06_exponential_inverse_network\",\n    \"basis_terms\": [\n      \"exp(-CI_surface)\",\n      \"1/(1 + CI_core)\",\n      \"XLD_surface\"\n    ],\n    \"fitted_expression\": \"0.155855*XLD_surface - 2.30735 + 1.77051*exp(-CI_surface) + 1.30266/(CI_core + 1)\",\n    \"train_rmse\": 0.03781,\n    \"inner_cv_rmse\": 0.04491,\n    \"val_rmse\": 0.04352,\n    \"complexity_ops\": 8,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.75,\n    \"violated_priors\": [\n      \"XLD_surface\"\n    ]\n  }\n]\n\nPropose 8 NEW or IMPROVED candidate models (avoid exact duplicates). Fix any monotonicity violations or domain instabilities, prune low-contribution terms to improve inner-CV and validation RMSE, and explore promising compact variations of the best-performing motifs. Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"r1_01_linear_surface_log_core_T\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"log(1 + CI_core)\",\n      \"T_degC\"\n    ],\n    \"rationale\": \"Compact 3-term refinement of the best performing motif: keep linear near-surface oxidation and thermal relaxation, but log-transform core oxidation to reduce leverage from higher core CI values while preserving the required decreasing trend.\"\n  },\n  {\n    \"id\": \"r1_02_log_surface_linear_core_T\",\n    \"basis_terms\": [\n      \"log(1 + CI_surface)\",\n      \"CI_core\",\n      \"T_degC\"\n    ],\n    \"rationale\": \"Tests saturation in surface oxidation while retaining the stable linear core and temperature terms. The log term is domain-safe for CI_surface > 0 and should improve robustness to skew without adding unnecessary variables.\"\n  },\n  {\n    \"id\": \"r1_03_log_both_oxidation_T\",\n    \"basis_terms\": [\n      \"log(1 + CI_surface)\",\n      \"log(1 + CI_core)\",\n      \"T_degC\"\n    ],\n    \"rationale\": \"Prunes the small salt-fog term from cand_07 and keeps only two log oxidation descriptors plus temperature. This provides a compact prior-safe oxidation/thermal model with monotone decreasing log-CI contributions.\"\n  },\n  {\n    \"id\": \"r1_04_exp_saturation_oxidation_T\",\n    \"basis_terms\": [\n      \"exp(-CI_surface)\",\n      \"exp(-CI_core)\",\n      \"T_degC\"\n    ],\n    \"rationale\": \"Uses exponential saturation rather than inverse terms for both oxidation indices, avoiding the XLD instability seen in cand_06. Positive fitted weights correspond to decreasing F with increasing CI, while retaining a simple thermal term.\"\n  },\n  {\n    \"id\": \"r1_05_quadratic_surface_core_T\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"CI_core\",\n      \"T_degC\"\n    ],\n    \"rationale\": \"Extends the best linear oxidation/thermal motif with a quadratic surface-oxidation curvature term. This can capture surface-dominated saturation while keeping the core and temperature effects compact; expected negative quadratic weight preserves monotonicity over the observed CI_surface range.\"\n  },\n  {\n    \"id\": \"r1_06_T_surface_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"T_degC\",\n      \"T_degC*CI_surface\"\n    ],\n    \"rationale\": \"Adds a temperature-surface oxidation interaction to model accelerated surface degradation at higher aging temperatures. With the fitted interaction and thermal terms expected negative, the candidate remains decreasing in both T_degC and CI_surface.\"\n  },\n  {\n    \"id\": \"r1_07_T_core_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"T_degC\",\n      \"T_degC*CI_core\"\n    ],\n    \"rationale\": \"Parallel compact interaction model using T_degC*CI_core to test whether bulk oxidation becomes more damaging at higher temperature. It keeps the strongest surface oxidation term and avoids unstable XLD or zero-capable log/denominator terms.\"\n  },\n  {\n    \"id\": \"r1_08_inverse_temperature_oxidation\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"1/T_degC\"\n    ],\n    \"rationale\": \"Replaces linear temperature with an inverse-temperature thermal term to capture nonlinear accelerated aging. T_degC is strictly positive, so the term is domain-safe; a positive fitted inverse-temperature weight produces the required decreasing F with increasing temperature.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 2326,
+          "completion_tokens": 7599,
+          "total_tokens": 9925,
+          "prompt_tokens_details": {
+            "cached_tokens": 640
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 6759
+          },
+          "prompt_cache_hit_tokens": 640,
+          "prompt_cache_miss_tokens": 1686
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    },
+    {
+      "round": 2,
+      "temperature": 0.2,
+      "user_prompt": "Refinement round 2 for target 'F_over_F0'.\nBelow is the machine-readable diagnostic feedback from fitting and evaluating the previous candidates on the training and validation splits:\n[\n  {\n    \"id\": \"cand_05_linear_oxidation_thermal\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"T_degC\"\n    ],\n    \"fitted_expression\": \"-0.666153*CI_core - 1.51292*CI_surface - 0.00114256*T_degC + 1.13544\",\n    \"train_rmse\": 0.02739,\n    \"inner_cv_rmse\": 0.03304,\n    \"val_rmse\": 0.02979,\n    \"complexity_ops\": 6,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"r1_01_linear_surface_log_core_T\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"log(1 + CI_core)\",\n      \"T_degC\"\n    ],\n    \"fitted_expression\": \"-1.51254*CI_surface - 0.00114467*T_degC - 0.707277*log(CI_core + 1) + 1.13647\",\n    \"train_rmse\": 0.02741,\n    \"inner_cv_rmse\": 0.03303,\n    \"val_rmse\": 0.02974,\n    \"complexity_ops\": 8,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"r1_02_log_surface_linear_core_T\",\n    \"basis_terms\": [\n      \"log(1 + CI_surface)\",\n      \"CI_core\",\n      \"T_degC\"\n    ],\n    \"fitted_expression\": \"-1.10529*CI_core - 0.0011619*T_degC - 1.56426*log(CI_surface + 1) + 1.14873\",\n    \"train_rmse\": 0.02773,\n    \"inner_cv_rmse\": 0.03334,\n    \"val_rmse\": 0.0305,\n    \"complexity_ops\": 8,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"r1_04_exp_saturation_oxidation_T\",\n    \"basis_terms\": [\n      \"exp(-CI_surface)\",\n      \"exp(-CI_core)\",\n      \"T_degC\"\n    ],\n    \"fitted_expression\": \"-0.00116796*T_degC - 1.65237 + 1.55426*exp(-CI_surface) + 1.25025*exp(-CI_core)\",\n    \"train_rmse\": 0.02792,\n    \"inner_cv_rmse\": 0.03346,\n    \"val_rmse\": 0.03067,\n    \"complexity_ops\": 8,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"r1_05_quadratic_surface_core_T\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"CI_core\",\n      \"T_degC\"\n    ],\n    \"fitted_expression\": \"-0.569459*CI_core - 0.160187*CI_surface**2 - 1.4972*CI_surface - 0.00113702*T_degC + 1.13211\",\n    \"train_rmse\": 0.02737,\n    \"inner_cv_rmse\": 0.03354,\n    \"val_rmse\": 0.02977,\n    \"complexity_ops\": 9,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"r1_08_inverse_temperature_oxidation\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"1/T_degC\"\n    ],\n    \"fitted_expression\": \"-0.707081*CI_core - 1.49882*CI_surface + 0.918156 + 9.71894/T_degC\",\n    \"train_rmse\": 0.02909,\n    \"inner_cv_rmse\": 0.03599,\n    \"val_rmse\": 0.03207,\n    \"complexity_ops\": 6,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"r1_03_log_both_oxidation_T\",\n    \"basis_terms\": [\n      \"log(1 + CI_surface)\",\n      \"log(1 + CI_core)\",\n      \"T_degC\"\n    ],\n    \"fitted_expression\": \"-0.00116558*T_degC - 1.17379*log(CI_core + 1) - 1.56328*log(CI_surface + 1) + 1.15043\",\n    \"train_rmse\": 0.0278,\n    \"inner_cv_rmse\": 0.03337,\n    \"val_rmse\": 0.03047,\n    \"complexity_ops\": 10,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"cand_07_log_thermal_salt_modular\",\n    \"basis_terms\": [\n      \"log(1 + CI_surface)\",\n      \"log(1 + CI_core)\",\n      \"T_degC\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"fitted_expression\": \"-0.0011652*T_degC - 3.33867e-5*salt_fog_h_per_cycle - 1.17325*log(CI_core + 1) - 1.56343*log(CI_surface + 1) + 1.15149\",\n    \"train_rmse\": 0.02779,\n    \"inner_cv_rmse\": 0.03359,\n    \"val_rmse\": 0.03062,\n    \"complexity_ops\": 12,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  }\n]\n\nPropose 8 NEW or IMPROVED candidate models (avoid exact duplicates). Fix any monotonicity violations or domain instabilities, prune low-contribution terms to improve inner-CV and validation RMSE, and explore promising compact variations of the best-performing motifs. Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"r2_01_linear_xld_surface\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"XLD_surface\",\n      \"T_degC\"\n    ],\n    \"rationale\": \"Direct extension of the best linear oxidation-temperature motif with XLD_surface, capturing near-surface oxidative post-crosslinking effects on retained contact force while preserving decreasing monotonic priors for all four variables.\"\n  },\n  {\n    \"id\": \"r2_02_linear_xld_core\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"XLD_core\",\n      \"T_degC\"\n    ],\n    \"rationale\": \"Tests whether bulk crosslink density adds complementary network-relaxation information beyond bulk oxidation and temperature, retaining a compact additive form.\"\n  },\n  {\n    \"id\": \"r2_03_pruned_core_add_xld_surface\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"XLD_surface\",\n      \"T_degC\"\n    ],\n    \"rationale\": \"Prunes the smaller-contribution CI_core term and replaces it with XLD_surface to test whether near-surface crosslink density captures residual network-induced force loss with fewer terms.\"\n  },\n  {\n    \"id\": \"r2_04_surface_T_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"T_degC\",\n      \"CI_surface*T_degC\"\n    ],\n    \"rationale\": \"Adds a surface-oxidation-by-temperature interaction so the detrimental effect of surface carbonyl oxidation can amplify at higher aging temperature; expected negative interaction supports accelerated degradation.\"\n  },\n  {\n    \"id\": \"r2_05_oxidation_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"CI_surface*CI_core\",\n      \"T_degC\"\n    ],\n    \"rationale\": \"Introduces a compact surface-core oxidation synergy term to capture combined thermo-oxidative degradation beyond additive CI effects while retaining a negative monotonic contribution from both oxidation indices.\"\n  },\n  {\n    \"id\": \"r2_06_exp_thermal_saturation\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"exp(-T_degC/50)\"\n    ],\n    \"rationale\": \"Replaces linear temperature with a smooth exponential saturation motif, allowing nonlinear thermal acceleration while remaining numerically safe and monotonically decreasing with temperature through a positive fitted weight.\"\n  },\n  {\n    \"id\": \"r2_07_log_both_xld_surface\",\n    \"basis_terms\": [\n      \"log(1 + CI_surface)\",\n      \"log(1 + CI_core)\",\n      \"XLD_surface\",\n      \"T_degC\"\n    ],\n    \"rationale\": \"Combines the strong log-oxidation saturation motif with XLD_surface to jointly represent oxidation-induced chain scission and post-crosslinking network effects under a compact four-term additive structure.\"\n  },\n  {\n    \"id\": \"r2_08_parsimonious_surface_T\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"T_degC\"\n    ],\n    \"rationale\": \"Parsimonious two-term model testing whether the dominant surface oxidation and temperature terms alone improve inner-CV and validation RMSE by removing the lower-contribution core oxidation term.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 2420,
+          "completion_tokens": 9660,
+          "total_tokens": 12080,
+          "prompt_tokens_details": {
+            "cached_tokens": 512
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 8909
+          },
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 1908
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    }
+  ],
+  "total_candidates_evaluated": 24,
+  "valid_candidates_count": 24,
+  "selected": {
+    "id": "r2_08_parsimonious_surface_T",
+    "basis_terms": [
+      "CI_surface",
+      "T_degC"
+    ],
+    "rationale": "Parsimonious two-term model testing whether the dominant surface oxidation and temperature terms alone improve inner-CV and validation RMSE by removing the lower-contribution core oxidation term.",
+    "round": 2,
+    "expression": "-1.72923*CI_surface - 0.00117197*T_degC + 1.13168",
+    "coefficients": [
+      1.1316840409560425,
+      -1.7292307469581178,
+      -0.0011719739619611097
+    ],
+    "train_metrics": {
+      "rmse": 0.027738543677364228,
+      "mae": 0.021837166101029096,
+      "r2": 0.9778363253767963
+    },
+    "val_metrics": {
+      "rmse": 0.028782888058420716,
+      "mae": 0.021763223489585922,
+      "r2": 0.9789622717152836
+    },
+    "inner_cv_rmse": 0.03288669501237203,
+    "complexity": {
+      "operation_count": 4,
+      "symbol_count": 2,
+      "n_params": 3,
+      "complexity_score": 5.0
+    },
+    "physics_audit": {
+      "parse_ok": true,
+      "domain_safe": true,
+      "train_finite_fraction": 1.0,
+      "box_finite_fraction": 1.0,
+      "positive_over_train_box": true,
+      "pred_train_min": 0.45744228600000003,
+      "pred_train_max": 1.0150575,
+      "pred_box_min": 0.4630640983605404,
+      "pred_box_max": 1.0002276262131593,
+      "monotonicity_pass_rate": 1.0,
+      "any_violation": false,
+      "checks": [
+        {
+          "feature": "CI_surface",
+          "expected_direction": "decreasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            0.02,
+            0.3073
+          ]
+        },
+        {
+          "feature": "CI_core",
+          "expected_direction": "decreasing",
+          "status": "neutral_absent",
+          "pass": true,
+          "violation_fraction": 0.0
+        },
+        {
+          "feature": "XLD_surface",
+          "expected_direction": "decreasing",
+          "status": "neutral_absent",
+          "pass": true,
+          "violation_fraction": 0.0
+        },
+        {
+          "feature": "T_degC",
+          "expected_direction": "decreasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            70.0,
+            130.0
+          ]
+        }
+      ]
+    },
+    "selection_loss": 0.18083032135076335,
+    "error": null,
+    "test_metrics": {
+      "rmse": 0.02371793814521997,
+      "mae": 0.02049593243333332,
+      "r2": 0.9864407955133557
+    }
+  },
+  "shortlist_top10": [
+    {
+      "id": "r2_08_parsimonious_surface_T",
+      "basis_terms": [
+        "CI_surface",
+        "T_degC"
+      ],
+      "rationale": "Parsimonious two-term model testing whether the dominant surface oxidation and temperature terms alone improve inner-CV and validation RMSE by removing the lower-contribution core oxidation term.",
+      "round": 2,
+      "expression": "-1.72923*CI_surface - 0.00117197*T_degC + 1.13168",
+      "coefficients": [
+        1.1316840409560425,
+        -1.7292307469581178,
+        -0.0011719739619611097
+      ],
+      "train_metrics": {
+        "rmse": 0.027738543677364228,
+        "mae": 0.021837166101029096,
+        "r2": 0.9778363253767963
+      },
+      "val_metrics": {
+        "rmse": 0.028782888058420716,
+        "mae": 0.021763223489585922,
+        "r2": 0.9789622717152836
+      },
+      "inner_cv_rmse": 0.03288669501237203,
+      "complexity": {
+        "operation_count": 4,
+        "symbol_count": 2,
+        "n_params": 3,
+        "complexity_score": 5.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.45744228600000003,
+        "pred_train_max": 1.0150575,
+        "pred_box_min": 0.4630640983605404,
+        "pred_box_max": 1.0002276262131593,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.18083032135076335,
+      "error": null
+    },
+    {
+      "id": "cand_05_linear_oxidation_thermal",
+      "basis_terms": [
+        "CI_surface",
+        "CI_core",
+        "T_degC"
+      ],
+      "rationale": "Additive linear oxidation and temperature model; simple monotone terms with expected negative weights match the stated degradation priors.",
+      "round": 0,
+      "expression": "-0.666153*CI_core - 1.51292*CI_surface - 0.00114256*T_degC + 1.13544",
+      "coefficients": [
+        1.1354448297489945,
+        -1.5129215345970548,
+        -0.6661532017302463,
+        -0.0011425557440299188
+      ],
+      "train_metrics": {
+        "rmse": 0.02738863787719802,
+        "mae": 0.021401465591450314,
+        "r2": 0.9783919626666718
+      },
+      "val_metrics": {
+        "rmse": 0.02978906140388879,
+        "mae": 0.022115581887716142,
+        "r2": 0.9774657170277904
+      },
+      "inner_cv_rmse": 0.033039698201388086,
+      "complexity": {
+        "operation_count": 6,
+        "symbol_count": 3,
+        "n_params": 4,
+        "complexity_score": 7.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.45661899110000004,
+        "pred_train_max": 1.01187934,
+        "pred_box_min": 0.4564147891528607,
+        "pred_box_max": 0.9779545356461943,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.19289046942093793,
+      "error": null
+    },
+    {
+      "id": "r1_01_linear_surface_log_core_T",
+      "basis_terms": [
+        "CI_surface",
+        "log(1 + CI_core)",
+        "T_degC"
+      ],
+      "rationale": "Compact 3-term refinement of the best performing motif: keep linear near-surface oxidation and thermal relaxation, but log-transform core oxidation to reduce leverage from higher core CI values while preserving the required decreasing trend.",
+      "round": 1,
+      "expression": "-1.51254*CI_surface - 0.00114467*T_degC - 0.707277*log(CI_core + 1) + 1.13647",
+      "coefficients": [
+        1.1364715893288933,
+        -1.5125417107093317,
+        -0.7072774591014696,
+        -0.0011446663108740664
+      ],
+      "train_metrics": {
+        "rmse": 0.027409750949135142,
+        "mae": 0.02143178144532098,
+        "r2": 0.9783586358624171
+      },
+      "val_metrics": {
+        "rmse": 0.02974075831650707,
+        "mae": 0.022087977423183747,
+        "r2": 0.9775387366467043
+      },
+      "inner_cv_rmse": 0.03302559748292709,
+      "complexity": {
+        "operation_count": 8,
+        "symbol_count": 3,
+        "n_params": 4,
+        "complexity_score": 9.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.45699279369607426,
+        "pred_train_max": 1.0120863571738399,
+        "pred_box_min": 0.4834658376614287,
+        "pred_box_max": 0.9731345368368568,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.19938950022000715,
+      "error": null
+    },
+    {
+      "id": "r2_02_linear_xld_core",
+      "basis_terms": [
+        "CI_surface",
+        "CI_core",
+        "XLD_core",
+        "T_degC"
+      ],
+      "rationale": "Tests whether bulk crosslink density adds complementary network-relaxation information beyond bulk oxidation and temperature, retaining a compact additive form.",
+      "round": 2,
+      "expression": "-0.670284*CI_core - 1.50959*CI_surface - 0.00114943*T_degC - 0.0643689*XLD_core + 1.25542",
+      "coefficients": [
+        1.2554189192621383,
+        -1.5095915662375272,
+        -0.6702836128802309,
+        -0.06436885179202115,
+        -0.0011494267080644632
+      ],
+      "train_metrics": {
+        "rmse": 0.027332957572846452,
+        "mae": 0.02140149822662747,
+        "r2": 0.9784797303843731
+      },
+      "val_metrics": {
+        "rmse": 0.0296810943643666,
+        "mae": 0.021763989648417883,
+        "r2": 0.9776287668664745
+      },
+      "inner_cv_rmse": 0.03313605802505,
+      "complexity": {
+        "operation_count": 8,
+        "symbol_count": 4,
+        "n_params": 5,
+        "complexity_score": 10.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.45691016520000005,
+        "pred_train_max": 1.01399216774,
+        "pred_box_min": 0.4652344017442749,
+        "pred_box_max": 0.9796182871004702,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.20117383533879685,
+      "error": null
+    },
+    {
+      "id": "r2_01_linear_xld_surface",
+      "basis_terms": [
+        "CI_surface",
+        "CI_core",
+        "XLD_surface",
+        "T_degC"
+      ],
+      "rationale": "Direct extension of the best linear oxidation-temperature motif with XLD_surface, capturing near-surface oxidative post-crosslinking effects on retained contact force while preserving decreasing monotonic priors for all four variables.",
+      "round": 2,
+      "expression": "-0.830763*CI_core - 1.43661*CI_surface - 0.00116182*T_degC - 0.0421035*XLD_surface + 1.21834",
+      "coefficients": [
+        1.2183387036227908,
+        -1.4366052603929977,
+        -0.8307624560137807,
+        -0.04210345451023539,
+        -0.0011618157236574183
+      ],
+      "train_metrics": {
+        "rmse": 0.02731162048359538,
+        "mae": 0.021367474923120647,
+        "r2": 0.9785133162622349
+      },
+      "val_metrics": {
+        "rmse": 0.030073168961267476,
+        "mae": 0.022205108422551814,
+        "r2": 0.9770338343509394
+      },
+      "inner_cv_rmse": 0.032949139814570275,
+      "complexity": {
+        "operation_count": 8,
+        "symbol_count": 4,
+        "n_params": 5,
+        "complexity_score": 10.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.45978920385,
+        "pred_train_max": 1.0147673076,
+        "pred_box_min": 0.46603984602292103,
+        "pred_box_max": 0.9736041701976412,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              1.8029,
+              2.0857
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.20202093818252884,
+      "error": null
+    },
+    {
+      "id": "r1_02_log_surface_linear_core_T",
+      "basis_terms": [
+        "log(1 + CI_surface)",
+        "CI_core",
+        "T_degC"
+      ],
+      "rationale": "Tests saturation in surface oxidation while retaining the stable linear core and temperature terms. The log term is domain-safe for CI_surface > 0 and should improve robustness to skew without adding unnecessary variables.",
+      "round": 1,
+      "expression": "-1.10529*CI_core - 0.0011619*T_degC - 1.56426*log(CI_surface + 1) + 1.14873",
+      "coefficients": [
+        1.148730512411063,
+        -1.564258391708316,
+        -1.1052867124806196,
+        -0.0011618985207939765
+      ],
+      "train_metrics": {
+        "rmse": 0.02773202951827853,
+        "mae": 0.02187597665678512,
+        "r2": 0.9778467340522601
+      },
+      "val_metrics": {
+        "rmse": 0.030498024530437366,
+        "mae": 0.02276997044169219,
+        "r2": 0.9763803464504214
+      },
+      "inner_cv_rmse": 0.03333716768064426,
+      "complexity": {
+        "operation_count": 8,
+        "symbol_count": 3,
+        "n_params": 4,
+        "complexity_score": 9.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.4612507846063578,
+        "pred_train_max": 1.014314742225678,
+        "pred_box_min": 0.49170446089513753,
+        "pred_box_max": 0.9599811786781058,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.20294505811833446,
+      "error": null
+    },
+    {
+      "id": "r1_04_exp_saturation_oxidation_T",
+      "basis_terms": [
+        "exp(-CI_surface)",
+        "exp(-CI_core)",
+        "T_degC"
+      ],
+      "rationale": "Uses exponential saturation rather than inverse terms for both oxidation indices, avoiding the XLD instability seen in cand_06. Positive fitted weights correspond to decreasing F with increasing CI, while retaining a simple thermal term.",
+      "round": 1,
+      "expression": "-0.00116796*T_degC - 1.65237 + 1.55426*exp(-CI_surface) + 1.25025*exp(-CI_core)",
+      "coefficients": [
+        -1.652369289731399,
+        1.5542589696284674,
+        1.2502531685246725,
+        -0.0011679592501403352
+      ],
+      "train_metrics": {
+        "rmse": 0.02791818353033523,
+        "mae": 0.022124060569093145,
+        "r2": 0.9775483238372138
+      },
+      "val_metrics": {
+        "rmse": 0.03066724944908683,
+        "mae": 0.02306058274592683,
+        "r2": 0.9761175016781429
+      },
+      "inner_cv_rmse": 0.03346335300193898,
+      "complexity": {
+        "operation_count": 8,
+        "symbol_count": 3,
+        "n_params": 4,
+        "complexity_score": 9.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.462618487179304,
+        "pred_train_max": 1.0148497812755284,
+        "pred_box_min": 0.49337873602264026,
+        "pred_box_max": 0.9593533804325043,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.20390216736438868,
+      "error": null
+    },
+    {
+      "id": "r1_05_quadratic_surface_core_T",
+      "basis_terms": [
+        "CI_surface",
+        "CI_surface**2",
+        "CI_core",
+        "T_degC"
+      ],
+      "rationale": "Extends the best linear oxidation/thermal motif with a quadratic surface-oxidation curvature term. This can capture surface-dominated saturation while keeping the core and temperature effects compact; expected negative quadratic weight preserves monotonicity over the observed CI_surface range.",
+      "round": 1,
+      "expression": "-0.569459*CI_core - 0.160187*CI_surface**2 - 1.4972*CI_surface - 0.00113702*T_degC + 1.13211",
+      "coefficients": [
+        1.1321077574113132,
+        -1.4971962191746155,
+        -0.16018693583445195,
+        -0.5694589321123138,
+        -0.0011370161741296426
+      ],
+      "train_metrics": {
+        "rmse": 0.027370713028781808,
+        "mae": 0.021344721101074875,
+        "r2": 0.9784202367306801
+      },
+      "val_metrics": {
+        "rmse": 0.029772521927065327,
+        "mae": 0.022216614197996726,
+        "r2": 0.9774907330415031
+      },
+      "inner_cv_rmse": 0.033539568245234394,
+      "complexity": {
+        "operation_count": 9,
+        "symbol_count": 3,
+        "n_params": 5,
+        "complexity_score": 10.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.45494945457924985,
+        "pred_train_max": 1.0111213451999999,
+        "pred_box_min": 0.481030986358969,
+        "pred_box_max": 0.976969665390186,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.20435604946448516,
+      "error": null
+    },
+    {
+      "id": "r2_05_oxidation_interaction",
+      "basis_terms": [
+        "CI_surface",
+        "CI_core",
+        "CI_surface*CI_core",
+        "T_degC"
+      ],
+      "rationale": "Introduces a compact surface-core oxidation synergy term to capture combined thermo-oxidative degradation beyond additive CI effects while retaining a negative monotonic contribution from both oxidation indices.",
+      "round": 2,
+      "expression": "-0.834068*CI_core*CI_surface - 0.361199*CI_core - 1.52184*CI_surface - 0.0011334*T_degC + 1.12814",
+      "coefficients": [
+        1.1281445643012231,
+        -1.5218396314283138,
+        -0.3611987041006061,
+        -0.8340682157793691,
+        -0.0011334025375708307
+      ],
+      "train_metrics": {
+        "rmse": 0.027335928332107805,
+        "mae": 0.0212635464873731,
+        "r2": 0.9784750521482629
+      },
+      "val_metrics": {
+        "rmse": 0.02986149772875076,
+        "mae": 0.022417395142396043,
+        "r2": 0.9773559931795007
+      },
+      "inner_cv_rmse": 0.03356448359507268,
+      "complexity": {
+        "operation_count": 9,
+        "symbol_count": 3,
+        "n_params": 5,
+        "complexity_score": 10.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.4537730131273999,
+        "pred_train_max": 1.0108075928,
+        "pred_box_min": 0.45979446908680677,
+        "pred_box_max": 0.9787652914449255,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.20474666373767764,
+      "error": null
+    },
+    {
+      "id": "r1_08_inverse_temperature_oxidation",
+      "basis_terms": [
+        "CI_surface",
+        "CI_core",
+        "1/T_degC"
+      ],
+      "rationale": "Replaces linear temperature with an inverse-temperature thermal term to capture nonlinear accelerated aging. T_degC is strictly positive, so the term is domain-safe; a positive fitted inverse-temperature weight produces the required decreasing F with increasing temperature.",
+      "round": 1,
+      "expression": "-0.707081*CI_core - 1.49882*CI_surface + 0.918156 + 9.71894/T_degC",
+      "coefficients": [
+        0.9181562941185493,
+        -1.4988248509093947,
+        -0.7070814694755105,
+        9.718938173640348
+      ],
+      "train_metrics": {
+        "rmse": 0.029089263915851322,
+        "mae": 0.023123529615396227,
+        "r2": 0.9756252641842734
+      },
+      "val_metrics": {
+        "rmse": 0.032065422606605345,
+        "mae": 0.025411076205117008,
+        "r2": 0.9738901702201227
+      },
+      "inner_cv_rmse": 0.035993284617883495,
+      "complexity": {
+        "operation_count": 6,
+        "symbol_count": 3,
+        "n_params": 4,
+        "complexity_score": 7.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.4623247316230769,
+        "pred_train_max": 1.01287998,
+        "pred_box_min": 0.4816741785667238,
+        "pred_box_max": 0.9689318194058673,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.20882143170457937,
+      "error": null
+    }
+  ],
+  "rejected_examples": [
+    {
+      "id": "cand_06_exponential_inverse_network",
+      "basis_terms": [
+        "exp(-CI_surface)",
+        "1/(1 + CI_core)",
+        "XLD_surface"
+      ],
+      "rationale": "Bounded exponential/inverse oxidation transforms plus surface crosslink density; allows nonlinear oxidation saturation while keeping smooth monotone degradation responses.",
+      "round": 0,
+      "expression": "0.155855*XLD_surface - 2.30735 + 1.77051*exp(-CI_surface) + 1.30266/(CI_core + 1)",
+      "coefficients": [
+        -2.307349303563891,
+        1.7705097718949634,
+        1.30265943454507,
+        0.15585488200061687
+      ],
+      "train_metrics": {
+        "rmse": 0.03780799098044117,
+        "mae": 0.02963108243896474,
+        "r2": 0.958824237053543
+      },
+      "val_metrics": {
+        "rmse": 0.04351980270550993,
+        "mae": 0.03326638122146011,
+        "r2": 0.9519045558130463
+      },
+      "inner_cv_rmse": 0.04490744749705087,
+      "complexity": {
+        "operation_count": 8,
+        "symbol_count": 3,
+        "n_params": 4,
+        "complexity_score": 9.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.46525496272137823,
+        "pred_train_max": 1.0056297126351668,
+        "pred_box_min": 0.45914444442249924,
+        "pred_box_max": 0.9901698483663763,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              1.8029,
+              2.0857
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          }
+        ]
+      },
+      "selection_loss": 10.281941016129073,
+      "error": null
+    },
+    {
+      "id": "r1_06_T_surface_interaction",
+      "basis_terms": [
+        "CI_surface",
+        "CI_core",
+        "T_degC",
+        "T_degC*CI_surface"
+      ],
+      "rationale": "Adds a temperature-surface oxidation interaction to model accelerated surface degradation at higher aging temperatures. With the fitted interaction and thermal terms expected negative, the candidate remains decreasing in both T_degC and CI_surface.",
+      "round": 1,
+      "expression": "-0.058585*CI_core - 0.00989985*CI_surface*T_degC - 0.754718*CI_surface + 0.00031232*T_degC + 0.997948",
+      "coefficients": [
+        0.9979484521197872,
+        -0.7547180401707537,
+        -0.05858497981203079,
+        0.00031231974353337054,
+        -0.009899845263724956
+      ],
+      "train_metrics": {
+        "rmse": 0.0162097544472445,
+        "mae": 0.013895894251987747,
+        "r2": 0.9924311948388873
+      },
+      "val_metrics": {
+        "rmse": 0.017627601286652615,
+        "mae": 0.014552397219147783,
+        "r2": 0.9921092816524881
+      },
+      "inner_cv_rmse": 0.018085491035027334,
+      "complexity": {
+        "operation_count": 9,
+        "symbol_count": 3,
+        "n_params": 5,
+        "complexity_score": 10.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.4162487187,
+        "pred_train_max": 0.99654393,
+        "pred_box_min": 0.4468215289827955,
+        "pred_box_max": 0.9863909264498226,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.2,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 10.115814484084215,
+      "error": null
+    },
+    {
+      "id": "r1_07_T_core_interaction",
+      "basis_terms": [
+        "CI_surface",
+        "CI_core",
+        "T_degC",
+        "T_degC*CI_core"
+      ],
+      "rationale": "Parallel compact interaction model using T_degC*CI_core to test whether bulk oxidation becomes more damaging at higher temperature. It keeps the strongest surface oxidation term and avoids unstable XLD or zero-capable log/denominator terms.",
+      "round": 1,
+      "expression": "-0.0293804*CI_core*T_degC + 2.77682*CI_core - 1.70184*CI_surface + 0.000545713*T_degC + 0.974688",
+      "coefficients": [
+        0.9746877168669698,
+        -1.7018354228821568,
+        2.7768210336905894,
+        0.0005457132850829843,
+        -0.029380388119202204
+      ],
+      "train_metrics": {
+        "rmse": 0.016889707925149454,
+        "mae": 0.014098701552683989,
+        "r2": 0.9917828969717797
+      },
+      "val_metrics": {
+        "rmse": 0.0196409362189429,
+        "mae": 0.015877150978427828,
+        "r2": 0.9902038714617863
+      },
+      "inner_cv_rmse": 0.01916094790644634,
+      "complexity": {
+        "operation_count": 9,
+        "symbol_count": 3,
+        "n_params": 5,
+        "complexity_score": 10.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.41648098840000003,
+        "pred_train_max": 0.9955595643999999,
+        "pred_box_min": 0.45904878090333945,
+        "pred_box_max": 1.013445622833596,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.6,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 10.126148565469096,
+      "error": null
+    },
+    {
+      "id": "r2_03_pruned_core_add_xld_surface",
+      "basis_terms": [
+        "CI_surface",
+        "XLD_surface",
+        "T_degC"
+      ],
+      "rationale": "Prunes the smaller-contribution CI_core term and replaces it with XLD_surface to test whether near-surface crosslink density captures residual network-induced force loss with fewer terms.",
+      "round": 2,
+      "expression": "-1.73158*CI_surface - 0.00116925*T_degC + 0.00432385*XLD_surface + 1.12327",
+      "coefficients": [
+        1.123266615983935,
+        -1.7315789255977858,
+        0.004323852143186417,
+        -0.0011692495070224017
+      ],
+      "train_metrics": {
+        "rmse": 0.0277375188632705,
+        "mae": 0.021825471536950785,
+        "r2": 0.977837963042191
+      },
+      "val_metrics": {
+        "rmse": 0.028790394635180894,
+        "mae": 0.02178820340566658,
+        "r2": 0.978951297005946
+      },
+      "inner_cv_rmse": 0.0331616915750366,
+      "complexity": {
+        "operation_count": 6,
+        "symbol_count": 3,
+        "n_params": 4,
+        "complexity_score": 7.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.457159617315,
+        "pred_train_max": 1.015125120875,
+        "pred_box_min": 0.4627568707080457,
+        "pred_box_max": 0.9997952747153807,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              1.8029,
+              2.0857
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 10.18983915531911,
+      "error": null
+    },
+    {
+      "id": "r2_04_surface_T_interaction",
+      "basis_terms": [
+        "CI_surface",
+        "CI_core",
+        "T_degC",
+        "CI_surface*T_degC"
+      ],
+      "rationale": "Adds a surface-oxidation-by-temperature interaction so the detrimental effect of surface carbonyl oxidation can amplify at higher aging temperature; expected negative interaction supports accelerated degradation.",
+      "round": 2,
+      "expression": "-0.058585*CI_core - 0.00989985*CI_surface*T_degC - 0.754718*CI_surface + 0.00031232*T_degC + 0.997948",
+      "coefficients": [
+        0.9979484521197872,
+        -0.7547180401707537,
+        -0.05858497981203079,
+        0.00031231974353337054,
+        -0.009899845263724956
+      ],
+      "train_metrics": {
+        "rmse": 0.0162097544472445,
+        "mae": 0.013895894251987747,
+        "r2": 0.9924311948388873
+      },
+      "val_metrics": {
+        "rmse": 0.017627601286652615,
+        "mae": 0.014552397219147783,
+        "r2": 0.9921092816524881
+      },
+      "inner_cv_rmse": 0.018085491035027334,
+      "complexity": {
+        "operation_count": 9,
+        "symbol_count": 3,
+        "n_params": 5,
+        "complexity_score": 10.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.4162487187,
+        "pred_train_max": 0.99654393,
+        "pred_box_min": 0.43223826066679016,
+        "pred_box_max": 0.9812683710962143,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.2,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 10.115814484084215,
+      "error": null
+    },
+    {
+      "id": "r2_07_log_both_xld_surface",
+      "basis_terms": [
+        "log(1 + CI_surface)",
+        "log(1 + CI_core)",
+        "XLD_surface",
+        "T_degC"
+      ],
+      "rationale": "Combines the strong log-oxidation saturation motif with XLD_surface to jointly represent oxidation-induced chain scission and post-crosslinking network effects under a compact four-term additive structure.",
+      "round": 2,
+      "expression": "-0.00115598*T_degC + 0.0222459*XLD_surface - 1.07896*log(CI_core + 1) - 1.61056*log(CI_surface + 1) + 1.10681",
+      "coefficients": [
+        1.1068078027308856,
+        -1.610555197810754,
+        -1.0789578381668323,
+        0.022245923577289113,
+        -0.0011559821277587737
+      ],
+      "train_metrics": {
+        "rmse": 0.02778579892988555,
+        "mae": 0.021899906495067005,
+        "r2": 0.9777607451889094
+      },
+      "val_metrics": {
+        "rmse": 0.030204086639385303,
+        "mae": 0.022518943611492093,
+        "r2": 0.9768334416635456
+      },
+      "inner_cv_rmse": 0.03346211095581109,
+      "complexity": {
+        "operation_count": 12,
+        "symbol_count": 4,
+        "n_params": 5,
+        "complexity_score": 14.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.4612082496096811,
+        "pred_train_max": 1.0155108100843788,
+        "pred_box_min": 0.46920078802254706,
+        "pred_box_max": 0.9798222769783965,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3073
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1272
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              1.8029,
+              2.0857
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 10.217569477753385,
+      "error": null
+    }
+  ]
+}

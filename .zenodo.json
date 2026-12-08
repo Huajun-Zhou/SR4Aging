@@ -1,0 +1,27 @@
+{
+  "title": "SR4Aging: Code, Datasets, Prompts, and Reproducibility Artifacts for Physics-Guided Symbolic Regression with LLM Assistance in Polybutadiene Rubber Aging",
+  "description": "Companion code, processed datasets, canonical and out-of-distribution splits (LOTO/LOSO), verbatim physics-guided prompts, executable monotonicity/domain verifiers, 2x2 factorial ablation traces, and external silicone-rubber validation artifacts for the manuscript 'Physics-Guided Symbolic Regression with LLM Assistance for Interpretable Modeling of Polybutadiene Rubber Aging' (Huajun Zhou and Guozhu Jia).",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "mit",
+  "creators": [
+    {
+      "name": "Zhou, Huajun",
+      "affiliation": "College of Physics and Electronic Engineering, Sichuan Normal University, Chengdu, China",
+      "orcid": "0009-0007-7059-4894"
+    },
+    {
+      "name": "Jia, Guozhu",
+      "affiliation": "College of Physics and Electronic Engineering, Sichuan Normal University, Chengdu, China",
+      "orcid": "0000-0002-1650-4276"
+    }
+  ],
+  "keywords": [
+    "symbolic regression",
+    "polybutadiene rubber",
+    "polymer aging",
+    "physics-guided machine learning",
+    "large language models",
+    "materials informatics"
+  ]
+}

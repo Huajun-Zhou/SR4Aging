@@ -1,0 +1,14 @@
+column,paper_symbol,role,unit,preprocessing,min,median,max,mean,std_sample,zero_count,description
+w1,omega1,input,relative intensity,raw (unstandardized),0.04523,0.09144,0.14487,0.09051,0.02128,0,Surface IR 2914 cm^-1 (C-H stretch)
+w2,omega2,input,relative intensity,raw (unstandardized),0.00000,0.02682,0.05383,0.02160,0.01656,12,Surface IR 2840 cm^-1 (C-H stretch)
+w3,omega3,input,relative intensity,raw (unstandardized),0.08824,0.16818,0.24510,0.16569,0.03334,0,"Surface IR 964 cm^-1 (cis-1,4 C=C)"
+w4,omega4,input,relative intensity,raw (unstandardized),0.02113,0.04186,0.07076,0.04254,0.01018,0,Surface IR 1736 cm^-1 (carbonyl C=O)
+v1,nu1,input,relative intensity,raw (unstandardized),0.00000,0.08580,0.13988,0.06650,0.05064,12,Cross-section IR 2914 cm^-1 (C-H stretch)
+v2,nu2,input,relative intensity,raw (unstandardized),0.00000,0.03161,0.05100,0.02441,0.01878,12,Cross-section IR 2840 cm^-1 (C-H stretch)
+v3,nu3,input,relative intensity,raw (unstandardized),0.07768,0.17839,0.24739,0.17685,0.03768,0,"Cross-section IR 964 cm^-1 (cis-1,4 C=C)"
+v4,nu4,input,relative intensity,raw (unstandardized),0.01689,0.04578,0.06917,0.04508,0.01102,0,Cross-section IR 1736 cm^-1 (carbonyl C=O)
+XLD,XLD,input,mol/L,raw (unstandardized),2.86610,3.61350,4.12380,3.65677,0.23216,0,Crosslink density (low-field NMR)
+LC_antioxidant,LCa,input,mg/g,raw (unstandardized),0.01300,0.03710,0.13850,0.04024,0.02097,0,Residual antioxidant content (LC)
+LC_plasticizer,LCp,input,mg/g,raw (unstandardized),6.92000,11.58000,13.63000,11.20622,1.54456,0,Plasticizer content (LC)
+Fe,Fe,target,dimensionless (normalized to unaged control),normalized to unaged control sample 0,0.66400,0.82800,1.00000,0.81965,0.08105,0,"Normalized elongation at break (epsilon_b / epsilon_b,0)"
+Hardness,Shore A hardness,target,Shore A (HA),raw Shore A,66.20000,78.60000,83.70000,78.11892,3.73310,0,Shore A hardness

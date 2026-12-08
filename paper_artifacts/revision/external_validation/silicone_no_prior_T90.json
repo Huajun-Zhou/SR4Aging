@@ -1,0 +1,1118 @@
+{
+  "timestamp_utc": "2026-12-04T17:34:38.023667+00:00",
+  "held_out_T_degC": 90,
+  "target": "F_over_F0",
+  "fold": 2,
+  "mode": "G3_LLM_SR_NoPrior",
+  "system_prompt": "You are a symbolic regression assistant modeling tabular target 'F_over_F0' from numerical features.\nYou have NO domain-specific physical priors for this task.\n\nAvailable input variables (observed training ranges):\n- CI_surface: min=0.02, max=0.3166, mean=0.15287\n- CI_core: min=0.02, max=0.1261, mean=0.059796\n- XLD_surface: min=1.8029, max=2.0837, mean=1.9687\n- XLD_core: min=1.7857, max=1.9174, mean=1.8554\n- T_degC: min=70, max=130, mean=103.79\n- RH_percent: min=50, max=85, mean=68.103\n- salt_fog_h_per_cycle: min=0, max=72, mean=29.793\n- compression_percent: min=10, max=20, mean=14.483\n\nAllowed mathematical operations for basis terms: +, -, *, /, **2, exp(), log(), sin(), cos().\nPropose compact symbolic regression models represented as linear combinations of 1 to 5 basis expressions (an intercept beta_0 is added automatically, and linear weights beta_j will be fitted by least squares on training data).\n\nReturn ONLY a valid JSON array of candidate objects. Each object MUST contain:\n- \"id\": short string identifier\n- \"basis_terms\": array of 1 to 5 valid SymPy/Python arithmetic expressions using ONLY the listed variable names (e.g., [\"w1\", \"w1*v3\", \"log(w3)\"])\n- \"rationale\": one-sentence justification\nDo NOT include numerical regression weights inside basis_terms (fitting is done numerically on the training split).\nAvoid dividing by variables whose training minimum is 0 (such as w2, v1, v2) or taking log() of non-positive variables.",
+  "rounds": [
+    {
+      "round": 0,
+      "temperature": 0.4,
+      "user_prompt": "Propose 8 diverse symbolic regression candidate models for target 'F_over_F0' using 1 to 5 basis terms per candidate. Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"lin_main\",\n    \"basis_terms\": [\"CI_surface\", \"CI_core\", \"salt_fog_h_per_cycle\"],\n    \"rationale\": \"Simple additive main effects of surface/core chloride and salt-fog exposure.\"\n  },\n  {\n    \"id\": \"log_chloride\",\n    \"basis_terms\": [\"log(CI_surface)\", \"log(CI_core)\", \"salt_fog_h_per_cycle\"],\n    \"rationale\": \"Logarithmic transforms capture diminishing returns of chloride content while keeping salt-fog exposure linear.\"\n  },\n  {\n    \"id\": \"quad_surface\",\n    \"basis_terms\": [\"CI_surface\", \"CI_surface**2\", \"XLD_surface\", \"XLD_surface**2\"],\n    \"rationale\": \"Quadratic response in surface chloride and surface XLD allows curvature without domain priors.\"\n  },\n  {\n    \"id\": \"temp_rh_inter\",\n    \"basis_terms\": [\"T_degC\", \"RH_percent\", \"T_degC*RH_percent\"],\n    \"rationale\": \"Temperature and relative humidity main effects plus their interaction capture combined environmental influence.\"\n  },\n  {\n    \"id\": \"compression_fog\",\n    \"basis_terms\": [\"compression_percent\", \"salt_fog_h_per_cycle\", \"compression_percent*salt_fog_h_per_cycle\"],\n    \"rationale\": \"Compression and salt-fog exposure with an interaction term for possible synergistic degradation.\"\n  },\n  {\n    \"id\": \"exp_temp\",\n    \"basis_terms\": [\"exp(-T_degC/100)\", \"RH_percent\", \"salt_fog_h_per_cycle\"],\n    \"rationale\": \"Exponential temperature decay plus linear humidity and salt-fog terms gives a nonlinear temperature response.\"\n  },\n  {\n    \"id\": \"core_surface_ratio\",\n    \"basis_terms\": [\"CI_surface/CI_core\", \"XLD_surface/XLD_core\", \"salt_fog_h_per_cycle\"],\n    \"rationale\": \"Ratios of surface-to-core chloride and XLD may capture gradient effects while avoiding zero denominators.\"\n  },\n  {\n    \"id\": \"mixed_compact\",\n    \"basis_terms\": [\"log(CI_surface)\", \"CI_core\", \"XLD_core**2\", \"compression_percent\", \"salt_fog_h_per_cycle\"],\n    \"rationale\": \"Combines a log surface-chloride term, linear core chloride, quadratic core XLD, compression, and salt-fog exposure for flexible compact modeling.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 487,
+          "completion_tokens": 1027,
+          "total_tokens": 1514,
+          "prompt_tokens_details": {
+            "cached_tokens": 256
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 469
+          },
+          "prompt_cache_hit_tokens": 256,
+          "prompt_cache_miss_tokens": 231
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    },
+    {
+      "round": 1,
+      "temperature": 0.2,
+      "user_prompt": "Refinement round 1 for target 'F_over_F0'.\nBelow is the diagnostic feedback from fitting and evaluating the previous candidates on the training and validation splits:\n[\n  {\n    \"id\": \"quad_surface\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"XLD_surface\",\n      \"XLD_surface**2\"\n    ],\n    \"fitted_expression\": \"-0.692875*CI_surface**2 - 1.70364*CI_surface + 0.843669*XLD_surface**2 - 3.30491*XLD_surface + 4.25994\",\n    \"train_rmse\": 0.03206,\n    \"inner_cv_rmse\": 0.03777,\n    \"val_rmse\": 0.03618,\n    \"complexity_ops\": 10,\n    \"error\": null\n  },\n  {\n    \"id\": \"lin_main\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"fitted_expression\": \"-0.891299*CI_core - 1.63717*CI_surface - 4.91124e-5*salt_fog_h_per_cycle + 1.04905\",\n    \"train_rmse\": 0.03218,\n    \"inner_cv_rmse\": 0.03755,\n    \"val_rmse\": 0.03784,\n    \"complexity_ops\": 6,\n    \"error\": null\n  },\n  {\n    \"id\": \"mixed_compact\",\n    \"basis_terms\": [\n      \"log(CI_surface)\",\n      \"CI_core\",\n      \"XLD_core**2\",\n      \"compression_percent\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"fitted_expression\": \"-4.23955*CI_core - 0.00673888*XLD_core**2 + 0.00214518*compression_percent - 2.82167e-5*salt_fog_h_per_cycle - 0.0532888*log(CI_surface) + 0.869897\",\n    \"train_rmse\": 0.03614,\n    \"inner_cv_rmse\": 0.04246,\n    \"val_rmse\": 0.04351,\n    \"complexity_ops\": 12,\n    \"error\": null\n  },\n  {\n    \"id\": \"log_chloride\",\n    \"basis_terms\": [\n      \"log(CI_surface)\",\n      \"log(CI_core)\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"fitted_expression\": \"-2.49826e-5*salt_fog_h_per_cycle - 0.288684*log(CI_core) - 0.00185601*log(CI_surface) - 0.13238\",\n    \"train_rmse\": 0.05105,\n    \"inner_cv_rmse\": 0.05612,\n    \"val_rmse\": 0.05999,\n    \"complexity_ops\": 9,\n    \"error\": null\n  },\n  {\n    \"id\": \"core_surface_ratio\",\n    \"basis_terms\": [\n      \"CI_surface/CI_core\",\n      \"XLD_surface/XLD_core\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"fitted_expression\": \"-0.000325362*salt_fog_h_per_cycle + 0.870376 + 0.300187*XLD_surface/XLD_core - 0.188758*CI_surface/CI_core\",\n    \"train_rmse\": 0.15213,\n    \"inner_cv_rmse\": 0.16815,\n    \"val_rmse\": 0.12882,\n    \"complexity_ops\": 8,\n    \"error\": null\n  },\n  {\n    \"id\": \"exp_temp\",\n    \"basis_terms\": [\n      \"exp(-T_degC/100)\",\n      \"RH_percent\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"fitted_expression\": \"-2.7396e-5*RH_percent - 8.53902e-6*salt_fog_h_per_cycle + 0.378111 + 1.00842*exp(-T_degC/100)\",\n    \"train_rmse\": 0.18039,\n    \"inner_cv_rmse\": 0.17704,\n    \"val_rmse\": 0.16601,\n    \"complexity_ops\": 8,\n    \"error\": null\n  },\n  {\n    \"id\": \"temp_rh_inter\",\n    \"basis_terms\": [\n      \"T_degC\",\n      \"RH_percent\",\n      \"T_degC*RH_percent\"\n    ],\n    \"fitted_expression\": \"2.55455e-7*RH_percent*T_degC - 1.74403e-5*RH_percent - 0.00384811*T_degC + 1.14281\",\n    \"train_rmse\": 0.18045,\n    \"inner_cv_rmse\": 0.17789,\n    \"val_rmse\": 0.16599,\n    \"complexity_ops\": 7,\n    \"error\": null\n  },\n  {\n    \"id\": \"compression_fog\",\n    \"basis_terms\": [\n      \"compression_percent\",\n      \"salt_fog_h_per_cycle\",\n      \"compression_percent*salt_fog_h_per_cycle\"\n    ],\n    \"fitted_expression\": \"3.1059e-5*compression_percent*salt_fog_h_per_cycle + 0.000886486*compression_percent - 0.000737515*salt_fog_h_per_cycle + 0.739787\",\n    \"train_rmse\": 0.2023,\n    \"inner_cv_rmse\": 0.22101,\n    \"val_rmse\": 0.19995,\n    \"complexity_ops\": 7,\n    \"error\": null\n  }\n]\n\nPropose 8 NEW or IMPROVED candidate models (avoid exact duplicates) to reduce validation and cross-validation RMSE. Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"quad_surface_core_linear\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"CI_core\"\n    ],\n    \"rationale\": \"Combines the best quadratic surface model with the additive core chloride effect seen in the strong linear candidate.\"\n  },\n  {\n    \"id\": \"quad_surface_core_quad\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"CI_core\",\n      \"CI_core**2\",\n      \"XLD_surface\"\n    ],\n    \"rationale\": \"Tests whether core chloride curvature improves over the surface-only quadratic trend while retaining a linear XLD_surface effect.\"\n  },\n  {\n    \"id\": \"quad_surface_xldcore_quad\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"XLD_surface\",\n      \"XLD_core\",\n      \"XLD_core**2\"\n    ],\n    \"rationale\": \"Adds core XLD curvature to the top surface quadratic model to capture residual core-layer variation.\"\n  },\n  {\n    \"id\": \"quad_surface_salt\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"rationale\": \"Augments the strongest quadratic surface model with salt-fog exposure to reduce validation residual.\"\n  },\n  {\n    \"id\": \"surface_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"CI_core\",\n      \"XLD_surface\",\n      \"XLD_surface**2\"\n    ],\n    \"rationale\": \"Uses both chloride measures together with the quadratic surface XLD trend to capture combined effects compactly.\"\n  },\n  {\n    \"id\": \"surface_xld_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"CI_surface*XLD_surface\"\n    ],\n    \"rationale\": \"Introduces a surface chloride and surface XLD interaction to model coupled variation beyond additive quadratic terms.\"\n  },\n  {\n    \"id\": \"core_xld_surface_mix\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"XLD_core\",\n      \"XLD_core**2\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"rationale\": \"Combines linear chloride effects with core XLD curvature and salt fog to test a compact core-focused alternative.\"\n  },\n  {\n    \"id\": \"compact_mix\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"CI_core\",\n      \"XLD_surface\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"rationale\": \"Provides a compact regularized mix of the strongest chloride, surface XLD, and exposure features.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 1864,
+          "completion_tokens": 2282,
+          "total_tokens": 4146,
+          "prompt_tokens_details": {
+            "cached_tokens": 384
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1577
+          },
+          "prompt_cache_hit_tokens": 384,
+          "prompt_cache_miss_tokens": 1480
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 7
+    },
+    {
+      "round": 2,
+      "temperature": 0.2,
+      "user_prompt": "Refinement round 2 for target 'F_over_F0'.\nBelow is the diagnostic feedback from fitting and evaluating the previous candidates on the training and validation splits:\n[\n  {\n    \"id\": \"surface_xld_interaction\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"CI_surface*XLD_surface\"\n    ],\n    \"fitted_expression\": \"-0.229042*CI_surface**2 - 1.45891*CI_surface*XLD_surface + 0.982422*CI_surface + 2.07636*XLD_surface**2 - 7.88969*XLD_surface + 8.52054\",\n    \"train_rmse\": 0.03161,\n    \"inner_cv_rmse\": 0.03732,\n    \"val_rmse\": 0.03428,\n    \"complexity_ops\": 13,\n    \"error\": null\n  },\n  {\n    \"id\": \"quad_surface_core_linear\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"CI_core\"\n    ],\n    \"fitted_expression\": \"-0.812386*CI_core - 0.423826*CI_surface**2 - 1.50786*CI_surface + 0.995649*XLD_surface**2 - 3.91162*XLD_surface + 4.87399\",\n    \"train_rmse\": 0.03176,\n    \"inner_cv_rmse\": 0.03788,\n    \"val_rmse\": 0.03555,\n    \"complexity_ops\": 12,\n    \"error\": null\n  },\n  {\n    \"id\": \"quad_surface\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"XLD_surface\",\n      \"XLD_surface**2\"\n    ],\n    \"fitted_expression\": \"-0.692875*CI_surface**2 - 1.70364*CI_surface + 0.843669*XLD_surface**2 - 3.30491*XLD_surface + 4.25994\",\n    \"train_rmse\": 0.03206,\n    \"inner_cv_rmse\": 0.03777,\n    \"val_rmse\": 0.03618,\n    \"complexity_ops\": 10,\n    \"error\": null\n  },\n  {\n    \"id\": \"quad_surface_salt\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"fitted_expression\": \"-0.688272*CI_surface**2 - 1.70502*CI_surface + 0.826647*XLD_surface**2 - 3.23799*XLD_surface - 4.82768e-5*salt_fog_h_per_cycle + 4.19575\",\n    \"train_rmse\": 0.03202,\n    \"inner_cv_rmse\": 0.03843,\n    \"val_rmse\": 0.03663,\n    \"complexity_ops\": 12,\n    \"error\": null\n  },\n  {\n    \"id\": \"lin_main\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"fitted_expression\": \"-0.891299*CI_core - 1.63717*CI_surface - 4.91124e-5*salt_fog_h_per_cycle + 1.04905\",\n    \"train_rmse\": 0.03218,\n    \"inner_cv_rmse\": 0.03755,\n    \"val_rmse\": 0.03784,\n    \"complexity_ops\": 6,\n    \"error\": null\n  },\n  {\n    \"id\": \"quad_surface_core_quad\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"CI_core\",\n      \"CI_core**2\",\n      \"XLD_surface\"\n    ],\n    \"fitted_expression\": \"-1.88597*CI_core**2 - 0.402542*CI_core - 0.523078*CI_surface**2 - 1.53756*CI_surface - 0.0498998*XLD_surface + 1.12826\",\n    \"train_rmse\": 0.03208,\n    \"inner_cv_rmse\": 0.03872,\n    \"val_rmse\": 0.03725,\n    \"complexity_ops\": 12,\n    \"error\": null\n  },\n  {\n    \"id\": \"core_xld_surface_mix\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_core\",\n      \"XLD_core\",\n      \"XLD_core**2\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"fitted_expression\": \"-0.894841*CI_core - 1.63532*CI_surface - 1.13709*XLD_core**2 + 4.15135*XLD_core - 4.6008e-5*salt_fog_h_per_cycle - 2.73834\",\n    \"train_rmse\": 0.03212,\n    \"inner_cv_rmse\": 0.03804,\n    \"val_rmse\": 0.03841,\n    \"complexity_ops\": 11,\n    \"error\": null\n  },\n  {\n    \"id\": \"compact_mix\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"CI_surface**2\",\n      \"CI_core\",\n      \"XLD_surface\",\n      \"salt_fog_h_per_cycle\"\n    ],\n    \"fitted_expression\": \"-0.662274*CI_core - 0.712652*CI_surface**2 - 1.47127*CI_surface - 0.0499486*XLD_surface - 4.93947e-5*salt_fog_h_per_cycle + 1.13259\",\n    \"train_rmse\": 0.03205,\n    \"inner_cv_rmse\": 0.03889,\n    \"val_rmse\": 0.03778,\n    \"complexity_ops\": 11,\n    \"error\": null\n  }\n]\n\nPropose 8 NEW or IMPROVED candidate models (avoid exact duplicates) to reduce validation and cross-validation RMSE. Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"interaction_core_v1\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"CI_surface*XLD_surface\",\n      \"CI_core\"\n    ],\n    \"rationale\": \"Keeps the validated CI_surface-XLD_surface interaction and XLD curvature while adding CI_core and dropping the comparatively weak CI_surface quadratic.\"\n  },\n  {\n    \"id\": \"interaction_core_ratio\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"CI_surface*XLD_surface\",\n      \"CI_core/CI_surface\"\n    ],\n    \"rationale\": \"Replaces additive core effect with a core-to-surface chloride ratio to capture relative core condition alongside the best surface interaction.\"\n  },\n  {\n    \"id\": \"interaction_core_product\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"CI_surface*XLD_surface\",\n      \"CI_surface*CI_core\"\n    ],\n    \"rationale\": \"Models core chloride as an interaction with surface chloride while retaining XLD curvature and the validated surface-XLD interaction.\"\n  },\n  {\n    \"id\": \"interaction_rh_product\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"CI_surface*XLD_surface\",\n      \"CI_surface*RH_percent\"\n    ],\n    \"rationale\": \"Tests whether humidity modulates the dominant surface-chloride effect while preserving the validated XLD interaction and curvature.\"\n  },\n  {\n    \"id\": \"log_surface_interaction\",\n    \"basis_terms\": [\n      \"log(CI_surface)\",\n      \"CI_surface\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"CI_surface*XLD_surface\"\n    ],\n    \"rationale\": \"Adds log(CI_surface) to capture low-concentration nonlinearity in surface chloride without losing the best interaction term.\"\n  },\n  {\n    \"id\": \"interaction_salt_product\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"CI_surface*XLD_surface\",\n      \"CI_surface*salt_fog_h_per_cycle\"\n    ],\n    \"rationale\": \"Tests whether salt-fog exposure modulates the dominant surface-chloride effect rather than entering as an independent weak linear term.\"\n  },\n  {\n    \"id\": \"interaction_temp_product\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"CI_surface*XLD_surface\",\n      \"CI_surface*T_degC\"\n    ],\n    \"rationale\": \"Allows temperature to modify the surface-chloride response while keeping the validated XLD interaction and curvature.\"\n  },\n  {\n    \"id\": \"interaction_compression_product\",\n    \"basis_terms\": [\n      \"CI_surface\",\n      \"XLD_surface\",\n      \"XLD_surface**2\",\n      \"CI_surface*XLD_surface\",\n      \"compression_percent*CI_surface\"\n    ],\n    \"rationale\": \"Tests compression-dependent modulation of the surface-chloride effect while retaining the best XLD interaction structure.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 1989,
+          "completion_tokens": 10221,
+          "total_tokens": 12210,
+          "prompt_tokens_details": {
+            "cached_tokens": 384
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 9445
+          },
+          "prompt_cache_hit_tokens": 384,
+          "prompt_cache_miss_tokens": 1605
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    }
+  ],
+  "total_candidates_evaluated": 23,
+  "valid_candidates_count": 23,
+  "selected": {
+    "id": "interaction_temp_product",
+    "basis_terms": [
+      "CI_surface",
+      "XLD_surface",
+      "XLD_surface**2",
+      "CI_surface*XLD_surface",
+      "CI_surface*T_degC"
+    ],
+    "rationale": "Allows temperature to modify the surface-chloride response while keeping the validated XLD interaction and curvature.",
+    "round": 2,
+    "expression": "-0.00835294*CI_surface*T_degC + 0.0945405*CI_surface*XLD_surface - 1.0835*CI_surface + 0.609078*XLD_surface**2 - 2.45061*XLD_surface + 3.48146",
+    "coefficients": [
+      3.481464320432075,
+      -1.0835006369974514,
+      -2.450606867624861,
+      0.6090783012032558,
+      0.09454053123292455,
+      -0.008352945521368156
+    ],
+    "train_metrics": {
+      "rmse": 0.01685367523139692,
+      "mae": 0.013771736519601304,
+      "r2": 0.9930893693217996
+    },
+    "val_metrics": {
+      "rmse": 0.01633837855343156,
+      "mae": 0.013049187512364356,
+      "r2": 0.9931582633363508
+    },
+    "inner_cv_rmse": 0.01720184767449031,
+    "complexity": {
+      "operation_count": 13,
+      "symbol_count": 3,
+      "n_params": 6,
+      "complexity_score": 14.5
+    },
+    "physics_audit": {
+      "parse_ok": true,
+      "domain_safe": true,
+      "train_finite_fraction": 1.0,
+      "box_finite_fraction": 1.0,
+      "positive_over_train_box": true,
+      "pred_train_min": 0.41383361500993976,
+      "pred_train_max": 1.00747915150688,
+      "pred_box_min": 0.43105036024393195,
+      "pred_box_max": 0.9905900581533693,
+      "monotonicity_pass_rate": 0.75,
+      "any_violation": true,
+      "checks": [
+        {
+          "feature": "CI_surface",
+          "expected_direction": "decreasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            0.02,
+            0.3166
+          ]
+        },
+        {
+          "feature": "CI_core",
+          "expected_direction": "decreasing",
+          "status": "neutral_absent",
+          "pass": true,
+          "violation_fraction": 0.0
+        },
+        {
+          "feature": "XLD_surface",
+          "expected_direction": "decreasing",
+          "status": "violated",
+          "pass": false,
+          "violation_fraction": 0.2916666666666667,
+          "checked_range": [
+            1.8029,
+            2.0837
+          ]
+        },
+        {
+          "feature": "T_degC",
+          "expected_direction": "decreasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            70.0,
+            130.0
+          ]
+        }
+      ]
+    },
+    "selection_loss": 0.08250508408366439,
+    "error": null,
+    "test_metrics": {
+      "rmse": 0.01768746900257278,
+      "mae": 0.01479241230834049,
+      "r2": 0.9898437235542724
+    }
+  },
+  "shortlist_top10": [
+    {
+      "id": "interaction_temp_product",
+      "basis_terms": [
+        "CI_surface",
+        "XLD_surface",
+        "XLD_surface**2",
+        "CI_surface*XLD_surface",
+        "CI_surface*T_degC"
+      ],
+      "rationale": "Allows temperature to modify the surface-chloride response while keeping the validated XLD interaction and curvature.",
+      "round": 2,
+      "expression": "-0.00835294*CI_surface*T_degC + 0.0945405*CI_surface*XLD_surface - 1.0835*CI_surface + 0.609078*XLD_surface**2 - 2.45061*XLD_surface + 3.48146",
+      "coefficients": [
+        3.481464320432075,
+        -1.0835006369974514,
+        -2.450606867624861,
+        0.6090783012032558,
+        0.09454053123292455,
+        -0.008352945521368156
+      ],
+      "train_metrics": {
+        "rmse": 0.01685367523139692,
+        "mae": 0.013771736519601304,
+        "r2": 0.9930893693217996
+      },
+      "val_metrics": {
+        "rmse": 0.01633837855343156,
+        "mae": 0.013049187512364356,
+        "r2": 0.9931582633363508
+      },
+      "inner_cv_rmse": 0.01720184767449031,
+      "complexity": {
+        "operation_count": 13,
+        "symbol_count": 3,
+        "n_params": 6,
+        "complexity_score": 14.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.41383361500993976,
+        "pred_train_max": 1.00747915150688,
+        "pred_box_min": 0.43105036024393195,
+        "pred_box_max": 0.9905900581533693,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3166
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.2916666666666667,
+            "checked_range": [
+              1.8029,
+              2.0837
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              70.0,
+              130.0
+            ]
+          }
+        ]
+      },
+      "selection_loss": 0.08250508408366439,
+      "error": null
+    },
+    {
+      "id": "interaction_compression_product",
+      "basis_terms": [
+        "CI_surface",
+        "XLD_surface",
+        "XLD_surface**2",
+        "CI_surface*XLD_surface",
+        "compression_percent*CI_surface"
+      ],
+      "rationale": "Tests compression-dependent modulation of the surface-chloride effect while retaining the best XLD interaction structure.",
+      "round": 2,
+      "expression": "-1.65374*CI_surface*XLD_surface + 0.0148082*CI_surface*compression_percent + 1.06632*CI_surface + 2.016*XLD_surface**2 - 7.61472*XLD_surface + 8.21947",
+      "coefficients": [
+        8.21947224844434,
+        1.0663244561139522,
+        -7.614720145699217,
+        2.016004400873385,
+        -1.6537387640393075,
+        0.014808160998484438
+      ],
+      "train_metrics": {
+        "rmse": 0.02858111389172109,
+        "mae": 0.022038101898322508,
+        "r2": 0.9801259332945558
+      },
+      "val_metrics": {
+        "rmse": 0.03301314050855124,
+        "mae": 0.026928742839459643,
+        "r2": 0.9720667076696982
+      },
+      "inner_cv_rmse": 0.032855589292612494,
+      "complexity": {
+        "operation_count": 13,
+        "symbol_count": 3,
+        "n_params": 6,
+        "complexity_score": 14.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.39890221300959805,
+        "pred_train_max": 1.0085154376399998,
+        "pred_box_min": 0.40701407848274496,
+        "pred_box_max": 1.0183591375614558,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3166
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.475,
+            "checked_range": [
+              1.8029,
+              2.0837
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          }
+        ]
+      },
+      "selection_loss": 0.1624865360768833,
+      "error": null
+    },
+    {
+      "id": "interaction_core_v1",
+      "basis_terms": [
+        "CI_surface",
+        "XLD_surface",
+        "XLD_surface**2",
+        "CI_surface*XLD_surface",
+        "CI_core"
+      ],
+      "rationale": "Keeps the validated CI_surface-XLD_surface interaction and XLD curvature while adding CI_core and dropping the comparatively weak CI_surface quadratic.",
+      "round": 2,
+      "expression": "-0.719456*CI_core - 1.35546*CI_surface*XLD_surface + 0.956862*CI_surface + 2.12675*XLD_surface**2 - 8.11157*XLD_surface + 8.76936",
+      "coefficients": [
+        8.76936136581997,
+        0.9568621045187718,
+        -8.111572914422373,
+        2.1267477259118266,
+        -1.3554599162049124,
+        -0.7194562885277718
+      ],
+      "train_metrics": {
+        "rmse": 0.031378720246095435,
+        "mae": 0.023847771492745563,
+        "r2": 0.9760448498885732
+      },
+      "val_metrics": {
+        "rmse": 0.03378479693570147,
+        "mae": 0.026182558731368943,
+        "r2": 0.9707456083275143
+      },
+      "inner_cv_rmse": 0.03619990818769657,
+      "complexity": {
+        "operation_count": 12,
+        "symbol_count": 3,
+        "n_params": 6,
+        "complexity_score": 13.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.4225294173183993,
+        "pred_train_max": 1.0137745462875003,
+        "pred_box_min": 0.4216803668726925,
+        "pred_box_max": 0.9753742534531931,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3166
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1261
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.4583333333333333,
+            "checked_range": [
+              1.8029,
+              2.0837
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          }
+        ]
+      },
+      "selection_loss": 0.17200301438178164,
+      "error": null
+    },
+    {
+      "id": "interaction_core_ratio",
+      "basis_terms": [
+        "CI_surface",
+        "XLD_surface",
+        "XLD_surface**2",
+        "CI_surface*XLD_surface",
+        "CI_core/CI_surface"
+      ],
+      "rationale": "Replaces additive core effect with a core-to-surface chloride ratio to capture relative core condition alongside the best surface interaction.",
+      "round": 2,
+      "expression": "-0.0227442*CI_core/CI_surface - 1.21167*CI_surface*XLD_surface + 0.400979*CI_surface + 2.21504*XLD_surface**2 - 8.48409*XLD_surface + 9.16986",
+      "coefficients": [
+        9.169854625798727,
+        0.4009787491603851,
+        -8.484089377563725,
+        2.215042477582279,
+        -1.2116709237375518,
+        -0.0227441982688924
+      ],
+      "train_metrics": {
+        "rmse": 0.0315555425975148,
+        "mae": 0.02398559113459963,
+        "r2": 0.9757741096836482
+      },
+      "val_metrics": {
+        "rmse": 0.03404338673751611,
+        "mae": 0.026693602934367313,
+        "r2": 0.9702960665829672
+      },
+      "inner_cv_rmse": 0.03599342892369834,
+      "complexity": {
+        "operation_count": 13,
+        "symbol_count": 3,
+        "n_params": 6,
+        "complexity_score": 14.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.41863697146305157,
+        "pred_train_max": 1.0153523682264005,
+        "pred_box_min": 0.42647614408827295,
+        "pred_box_max": 0.9828684352882711,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.016666666666666666,
+            "checked_range": [
+              0.02,
+              0.3166
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1261
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.45,
+            "checked_range": [
+              1.8029,
+              2.0837
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          }
+        ]
+      },
+      "selection_loss": 0.172246228045146,
+      "error": null
+    },
+    {
+      "id": "log_surface_interaction",
+      "basis_terms": [
+        "log(CI_surface)",
+        "CI_surface",
+        "XLD_surface",
+        "XLD_surface**2",
+        "CI_surface*XLD_surface"
+      ],
+      "rationale": "Adds log(CI_surface) to capture low-concentration nonlinearity in surface chloride without losing the best interaction term.",
+      "round": 2,
+      "expression": "-1.33268*CI_surface*XLD_surface + 0.595952*CI_surface + 2.11407*XLD_surface**2 - 8.06133*XLD_surface + 0.0079547*log(CI_surface) + 8.74285",
+      "coefficients": [
+        8.742851556366384,
+        0.007954697984236236,
+        0.5959522383145534,
+        -8.06133364768394,
+        2.114072049955808,
+        -1.3326753405636214
+      ],
+      "train_metrics": {
+        "rmse": 0.03160213359872891,
+        "mae": 0.023920575989463035,
+        "r2": 0.9757025189805478
+      },
+      "val_metrics": {
+        "rmse": 0.03421919909923762,
+        "mae": 0.02682532826907745,
+        "r2": 0.9699884706496911
+      },
+      "inner_cv_rmse": 0.03640400710977735,
+      "complexity": {
+        "operation_count": 13,
+        "symbol_count": 2,
+        "n_params": 6,
+        "complexity_score": 14.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.41796992594254156,
+        "pred_train_max": 1.0134999082874208,
+        "pred_box_min": 0.4245480879614263,
+        "pred_box_max": 1.009657581054201,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3166
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.4583333333333333,
+            "checked_range": [
+              1.8029,
+              2.0837
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          }
+        ]
+      },
+      "selection_loss": 0.17363450542864012,
+      "error": null
+    },
+    {
+      "id": "interaction_core_product",
+      "basis_terms": [
+        "CI_surface",
+        "XLD_surface",
+        "XLD_surface**2",
+        "CI_surface*XLD_surface",
+        "CI_surface*CI_core"
+      ],
+      "rationale": "Models core chloride as an interaction with surface chloride while retaining XLD curvature and the validated surface-XLD interaction.",
+      "round": 2,
+      "expression": "-1.75536*CI_core*CI_surface - 1.39102*CI_surface*XLD_surface + 1.00333*CI_surface + 1.94533*XLD_surface**2 - 7.44305*XLD_surface + 8.14042",
+      "coefficients": [
+        8.140418401719796,
+        1.0033256796017826,
+        -7.4430513360185095,
+        1.945331207190668,
+        -1.3910171187474742,
+        -1.755360634181218
+      ],
+      "train_metrics": {
+        "rmse": 0.03147799913663832,
+        "mae": 0.023847851817368888,
+        "r2": 0.9758930270636843
+      },
+      "val_metrics": {
+        "rmse": 0.03417988303504129,
+        "mae": 0.02674531731348976,
+        "r2": 0.9700573943769427
+      },
+      "inner_cv_rmse": 0.03708009172374107,
+      "complexity": {
+        "operation_count": 13,
+        "symbol_count": 3,
+        "n_params": 6,
+        "complexity_score": 14.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.41818601782080034,
+        "pred_train_max": 1.0137470172652998,
+        "pred_box_min": 0.4132483015664521,
+        "pred_box_max": 0.9980604404802609,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3166
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1261
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.4166666666666667,
+            "checked_range": [
+              1.8029,
+              2.0837
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          }
+        ]
+      },
+      "selection_loss": 0.1750284909509061,
+      "error": null
+    },
+    {
+      "id": "interaction_salt_product",
+      "basis_terms": [
+        "CI_surface",
+        "XLD_surface",
+        "XLD_surface**2",
+        "CI_surface*XLD_surface",
+        "CI_surface*salt_fog_h_per_cycle"
+      ],
+      "rationale": "Tests whether salt-fog exposure modulates the dominant surface-chloride effect rather than entering as an independent weak linear term.",
+      "round": 2,
+      "expression": "-1.55895*CI_surface*XLD_surface - 0.000421937*CI_surface*salt_fog_h_per_cycle + 1.10995*CI_surface + 2.18364*XLD_surface**2 - 8.27116*XLD_surface + 8.86036",
+      "coefficients": [
+        8.860364980336621,
+        1.1099471177955853,
+        -8.271158373316181,
+        2.1836443187427226,
+        -1.5589486843218727,
+        -0.000421936624299708
+      ],
+      "train_metrics": {
+        "rmse": 0.03152723902183832,
+        "mae": 0.023779443739622336,
+        "r2": 0.9758175487599738
+      },
+      "val_metrics": {
+        "rmse": 0.03509789637289214,
+        "mae": 0.0275933279653817,
+        "r2": 0.9684273801480625
+      },
+      "inner_cv_rmse": 0.03610878662528966,
+      "complexity": {
+        "operation_count": 13,
+        "symbol_count": 3,
+        "n_params": 6,
+        "complexity_score": 14.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.4197007407991986,
+        "pred_train_max": 1.0120811829123983,
+        "pred_box_min": 0.4221579288017985,
+        "pred_box_max": 1.0184168513256928,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3166
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.48333333333333334,
+            "checked_range": [
+              1.8029,
+              2.0837
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          }
+        ]
+      },
+      "selection_loss": 0.1753630110927955,
+      "error": null
+    },
+    {
+      "id": "surface_xld_interaction",
+      "basis_terms": [
+        "CI_surface",
+        "CI_surface**2",
+        "XLD_surface",
+        "XLD_surface**2",
+        "CI_surface*XLD_surface"
+      ],
+      "rationale": "Introduces a surface chloride and surface XLD interaction to model coupled variation beyond additive quadratic terms.",
+      "round": 1,
+      "expression": "-0.229042*CI_surface**2 - 1.45891*CI_surface*XLD_surface + 0.982422*CI_surface + 2.07636*XLD_surface**2 - 7.88969*XLD_surface + 8.52054",
+      "coefficients": [
+        8.520540419554942,
+        0.9824216239382081,
+        -0.22904243079903536,
+        -7.889690460720694,
+        2.0763636602552875,
+        -1.458914157088045
+      ],
+      "train_metrics": {
+        "rmse": 0.03161011624043193,
+        "mae": 0.02386771908855652,
+        "r2": 0.9756902424308403
+      },
+      "val_metrics": {
+        "rmse": 0.03428323101901881,
+        "mae": 0.026957318917235663,
+        "r2": 0.9698760487429293
+      },
+      "inner_cv_rmse": 0.03732205113796019,
+      "complexity": {
+        "operation_count": 13,
+        "symbol_count": 2,
+        "n_params": 6,
+        "complexity_score": 14.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.41742985337992167,
+        "pred_train_max": 1.0122704060076027,
+        "pred_box_min": 0.417376376738261,
+        "pred_box_max": 1.0364370063028865,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3166
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.4666666666666667,
+            "checked_range": [
+              1.8029,
+              2.0837
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          }
+        ]
+      },
+      "selection_loss": 0.17584591487038836,
+      "error": null
+    },
+    {
+      "id": "quad_surface_core_linear",
+      "basis_terms": [
+        "CI_surface",
+        "CI_surface**2",
+        "XLD_surface",
+        "XLD_surface**2",
+        "CI_core"
+      ],
+      "rationale": "Combines the best quadratic surface model with the additive core chloride effect seen in the strong linear candidate.",
+      "round": 1,
+      "expression": "-0.812386*CI_core - 0.423826*CI_surface**2 - 1.50786*CI_surface + 0.995649*XLD_surface**2 - 3.91162*XLD_surface + 4.87399",
+      "coefficients": [
+        4.8739943076868135,
+        -1.5078557617644175,
+        -0.4238264628387138,
+        -3.911621282480874,
+        0.9956488277069029,
+        -0.8123857808587311
+      ],
+      "train_metrics": {
+        "rmse": 0.03175835027939924,
+        "mae": 0.024154213289688146,
+        "r2": 0.9754617090830128
+      },
+      "val_metrics": {
+        "rmse": 0.03555120934916985,
+        "mae": 0.027511990788410715,
+        "r2": 0.9676065500630453
+      },
+      "inner_cv_rmse": 0.0378829165634982,
+      "complexity": {
+        "operation_count": 12,
+        "symbol_count": 3,
+        "n_params": 6,
+        "complexity_score": 13.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.41540704279608054,
+        "pred_train_max": 1.0114615605680894,
+        "pred_box_min": 0.4344820053581131,
+        "pred_box_max": 0.9793023540065184,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3166
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.1261
+            ]
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.4166666666666667,
+            "checked_range": [
+              1.8029,
+              2.0837
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          }
+        ]
+      },
+      "selection_loss": 0.18053066151291275,
+      "error": null
+    },
+    {
+      "id": "quad_surface",
+      "basis_terms": [
+        "CI_surface",
+        "CI_surface**2",
+        "XLD_surface",
+        "XLD_surface**2"
+      ],
+      "rationale": "Quadratic response in surface chloride and surface XLD allows curvature without domain priors.",
+      "round": 0,
+      "expression": "-0.692875*CI_surface**2 - 1.70364*CI_surface + 0.843669*XLD_surface**2 - 3.30491*XLD_surface + 4.25994",
+      "coefficients": [
+        4.259941939938059,
+        -1.7036409249333566,
+        -0.6928748185688925,
+        -3.304910841608395,
+        0.8436690867265301
+      ],
+      "train_metrics": {
+        "rmse": 0.03205511325107056,
+        "mae": 0.0242257594904359,
+        "r2": 0.9750009748623463
+      },
+      "val_metrics": {
+        "rmse": 0.03617735782821446,
+        "mae": 0.028544050189280586,
+        "r2": 0.9664554371351957
+      },
+      "inner_cv_rmse": 0.037765995059112274,
+      "complexity": {
+        "operation_count": 10,
+        "symbol_count": 2,
+        "n_params": 5,
+        "complexity_score": 11.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.41537141724848947,
+        "pred_train_max": 1.00947037061629,
+        "pred_box_min": 0.4225341370953588,
+        "pred_box_max": 0.9920533098350934,
+        "monotonicity_pass_rate": 0.75,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "CI_surface",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              0.02,
+              0.3166
+            ]
+          },
+          {
+            "feature": "CI_core",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          },
+          {
+            "feature": "XLD_surface",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 0.4583333333333333,
+            "checked_range": [
+              1.8029,
+              2.0837
+            ]
+          },
+          {
+            "feature": "T_degC",
+            "expected_direction": "decreasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          }
+        ]
+      },
+      "selection_loss": 0.18196979265383909,
+      "error": null
+    }
+  ],
+  "rejected_examples": []
+}

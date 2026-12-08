@@ -1,0 +1,1602 @@
+{
+  "meta": {
+    "timestamp_utc": "2026-12-04T15:54:41.837029+00:00",
+    "model_requested": "deepseek-flash",
+    "api_base": "https://api.deepseek.com/v1",
+    "candidates_per_round": 8,
+    "refinement_rounds": 2,
+    "temperature": 0.4,
+    "refinement_temperature": 0.2,
+    "seed": 42,
+    "python": "3.14.7"
+  },
+  "target": "Fe",
+  "fold": 2,
+  "mode": "G4_Physics_Guided_LLM_SR",
+  "system_prompt": "You are an expert computational materials scientist performing Physics-Guided Symbolic Regression for polybutadiene (PB) thermo-oxidative aging (target: Fe).\n\n## 1. Domain Variable Semantics (Literature Context)\n- w1, w2: Surface IR 2914 and 2840 cm^-1 (C-H backbone stretching; note w2 can be 0 on some samples)\n- w3: Surface IR 964 cm^-1 (cis-1,4 C=C unsaturation; decreases during aging)\n- w4: Surface IR 1736 cm^-1 (carbonyl C=O oxidation products)\n- v1, v2: Cross-section IR 2914 and 2840 cm^-1 (C-H stretch; note v1, v2 can be 0 on some samples)\n- v3: Cross-section IR 964 cm^-1 (bulk cis-1,4 C=C unsaturation)\n- v4: Cross-section IR 1736 cm^-1 (bulk carbonyl C=O oxidation)\n- XLD: Crosslink density measured by low-field NMR (mol/L; increases as network tightens)\n- LC_antioxidant: Residual antioxidant content (mg/g)\n- LC_plasticizer: Residual plasticizer content (mg/g)\n\nObserved training-split ranges (strictly training data only):\n- w1: min=0.04787, max=0.14487, mean=0.09019\n- w2: min=0, max=0.05383, mean=0.021184\n- w3: min=0.0962, max=0.2451, mean=0.16468\n- w4: min=0.02113, max=0.07076, mean=0.042392\n- v1: min=0, max=0.12602, mean=0.060193\n- v2: min=0, max=0.04847, mean=0.022116\n- v3: min=0.07768, max=0.23041, mean=0.17547\n- v4: min=0.01689, max=0.05935, mean=0.044248\n- XLD: min=2.8661, max=4.1238, mean=3.6162\n- LC_antioxidant: min=0.0211, max=0.1385, mean=0.041684\n- LC_plasticizer: min=7.44, max=13.03, mean=11.043\n\n## 2. Literature-Grounded Soft Monotonicity Priors\nThese directional trends serve as physics-guided priors checked automatically by executable code over the training domain; models violating these directions or exhibiting numerical singularities are penalized or rejected during screening:\n- XLD: expected trend is decreasing with respect to Fe (tighter polymer networks reduce chain extensibility)\n- LC_plasticizer: expected trend is increasing with respect to Fe (plasticizer facilitates chain sliding and extension)\n\n## 3. Five Guiding Principles\n1. Physical Monotonicity: Prefer forms whose partial derivatives respect the literature directional priors over the training domain.\n2. Non-Periodic Smooth Operators: Restrict operations to {+, -, *, /, **2, exp(), log()}. Do NOT use periodic functions (sin, cos) for non-periodic aging.\n3. Modular Structure: Favor additive or ratio combinations separating dominant network effects from secondary oxidative/compositional modifiers.\n4. Parsimony (Occam's Razor): Keep models compact (1 to 4 basis terms, low algebraic depth) to prevent overfitting under small sample sizes.\n5. Numerical Fitting & Domain Safety: Provide symbolic basis_terms only (intercept and linear coefficients are fitted numerically on the training split); never place zero-valued variables (w2, v1, v2) inside denominators or log().\n\nReturn ONLY a valid JSON array of candidate objects. Each object MUST contain:\n- \"id\": short string identifier\n- \"basis_terms\": array of 1 to 4 valid SymPy/Python expressions using ONLY the listed variable names\n- \"rationale\": one-sentence physicochemical justification\n",
+  "rounds": [
+    {
+      "round": 0,
+      "temperature": 0.4,
+      "user_prompt": "Propose 8 diverse, compact, physically plausible symbolic candidate models for target 'Fe'. Cover a range of complexities from 1 to 4 basis terms (including simple linear/inverse/logarithmic/exponential/ratio and quadratic modifier candidates). Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"ratio_plas_over_xld\",\n    \"basis_terms\": [\"LC_plasticizer/XLD\"],\n    \"rationale\": \"A single ratio captures plasticizer-enhanced chain mobility opposed by crosslink network tightening, naturally decreasing with XLD and increasing with LC_plasticizer.\"\n  },\n  {\n    \"id\": \"lin_net_plas\",\n    \"basis_terms\": [\"XLD\", \"LC_plasticizer\"],\n    \"rationale\": \"Simple linear separation of network constraint and plasticizer mobility, with fitted negative XLD and positive plasticizer coefficients.\"\n  },\n  {\n    \"id\": \"inv_net_plas\",\n    \"basis_terms\": [\"1/XLD\", \"LC_plasticizer\"],\n    \"rationale\": \"Inverse crosslink density models saturating network resistance while retaining a linear plasticizer sliding term.\"\n  },\n  {\n    \"id\": \"log_plas_inv_net\",\n    \"basis_terms\": [\"1/XLD\", \"log(LC_plasticizer)\"],\n    \"rationale\": \"Logarithmic plasticizer response captures diminishing mobility gains at higher residual plasticizer, coupled to inverse network constraint.\"\n  },\n  {\n    \"id\": \"exp_net_plas\",\n    \"basis_terms\": [\"exp(-XLD)\", \"LC_plasticizer\"],\n    \"rationale\": \"Exponential attenuation by crosslink density represents rapidly reduced extensibility, with plasticizer adding a smooth mobility modifier.\"\n  },\n  {\n    \"id\": \"antiox_mod\",\n    \"basis_terms\": [\"1/XLD\", \"LC_plasticizer\", \"LC_antioxidant\"],\n    \"rationale\": \"Residual antioxidant acts as an oxidative-protection modifier on top of inverse network constraint and plasticizer mobility.\"\n  },\n  {\n    \"id\": \"unsat_mod\",\n    \"basis_terms\": [\"1/XLD\", \"LC_plasticizer\", \"v3\"],\n    \"rationale\": \"Bulk cis-1,4 unsaturation is added as a retained-chain-connectivity modifier alongside network and plasticizer effects.\"\n  },\n  {\n    \"id\": \"quad_plas_carbonyl\",\n    \"basis_terms\": [\"1/XLD\", \"LC_plasticizer\", \"LC_plasticizer**2\", \"w4\"],\n    \"rationale\": \"A quadratic plasticizer modifier allows nonlinear mobility enhancement while surface carbonyl tracks oxidative damage with inverse network constraint.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 969,
+          "completion_tokens": 5492,
+          "total_tokens": 6461,
+          "prompt_tokens_details": {
+            "cached_tokens": 128
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 4980
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 841
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    },
+    {
+      "round": 1,
+      "temperature": 0.2,
+      "user_prompt": "Refinement round 1 for target 'Fe'.\nBelow is the machine-readable diagnostic feedback from fitting and evaluating the previous candidates on the training and validation splits:\n[\n  {\n    \"id\": \"ratio_plas_over_xld\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\"\n    ],\n    \"fitted_expression\": \"0.0167001*LC_plasticizer/XLD + 0.787248\",\n    \"train_rmse\": 0.07199,\n    \"inner_cv_rmse\": 0.07469,\n    \"val_rmse\": 0.13274,\n    \"complexity_ops\": 3,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"inv_net_plas\",\n    \"basis_terms\": [\n      \"1/XLD\",\n      \"LC_plasticizer\"\n    ],\n    \"fitted_expression\": \"-0.0104272*LC_plasticizer + 0.465633 + 1.7572/XLD\",\n    \"train_rmse\": 0.06345,\n    \"inner_cv_rmse\": 0.06712,\n    \"val_rmse\": 0.09588,\n    \"complexity_ops\": 4,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.5,\n    \"violated_priors\": [\n      \"LC_plasticizer\"\n    ]\n  },\n  {\n    \"id\": \"log_plas_inv_net\",\n    \"basis_terms\": [\n      \"1/XLD\",\n      \"log(LC_plasticizer)\"\n    ],\n    \"fitted_expression\": \"-0.10602*log(LC_plasticizer) + 0.602411 + 1.76376/XLD\",\n    \"train_rmse\": 0.06352,\n    \"inner_cv_rmse\": 0.06678,\n    \"val_rmse\": 0.0957,\n    \"complexity_ops\": 5,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.5,\n    \"violated_priors\": [\n      \"LC_plasticizer\"\n    ]\n  },\n  {\n    \"id\": \"exp_net_plas\",\n    \"basis_terms\": [\n      \"exp(-XLD)\",\n      \"LC_plasticizer\"\n    ],\n    \"fitted_expression\": \"-0.0109789*LC_plasticizer + 0.823215 + 4.9375*exp(-XLD)\",\n    \"train_rmse\": 0.06222,\n    \"inner_cv_rmse\": 0.06612,\n    \"val_rmse\": 0.09673,\n    \"complexity_ops\": 5,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.5,\n    \"violated_priors\": [\n      \"LC_plasticizer\"\n    ]\n  },\n  {\n    \"id\": \"lin_net_plas\",\n    \"basis_terms\": [\n      \"XLD\",\n      \"LC_plasticizer\"\n    ],\n    \"fitted_expression\": \"-0.00963046*LC_plasticizer - 0.127938*XLD + 1.40752\",\n    \"train_rmse\": 0.06533,\n    \"inner_cv_rmse\": 0.06881,\n    \"val_rmse\": 0.09656,\n    \"complexity_ops\": 4,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.5,\n    \"violated_priors\": [\n      \"LC_plasticizer\"\n    ]\n  },\n  {\n    \"id\": \"unsat_mod\",\n    \"basis_terms\": [\n      \"1/XLD\",\n      \"LC_plasticizer\",\n      \"v3\"\n    ],\n    \"fitted_expression\": \"-0.0123862*LC_plasticizer - 0.441306*v3 + 0.496593 + 2.00243/XLD\",\n    \"train_rmse\": 0.06179,\n    \"inner_cv_rmse\": 0.06847,\n    \"val_rmse\": 0.09231,\n    \"complexity_ops\": 6,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.5,\n    \"violated_priors\": [\n      \"LC_plasticizer\"\n    ]\n  },\n  {\n    \"id\": \"quad_plas_carbonyl\",\n    \"basis_terms\": [\n      \"1/XLD\",\n      \"LC_plasticizer\",\n      \"LC_plasticizer**2\",\n      \"w4\"\n    ],\n    \"fitted_expression\": \"-0.00136246*LC_plasticizer**2 + 0.0182351*LC_plasticizer + 1.23108*w4 + 0.261175 + 1.77332/XLD\",\n    \"train_rmse\": 0.06218,\n    \"inner_cv_rmse\": 0.06925,\n    \"val_rmse\": 0.09865,\n    \"complexity_ops\": 9,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.5,\n    \"violated_priors\": [\n      \"LC_plasticizer\"\n    ]\n  },\n  {\n    \"id\": \"antiox_mod\",\n    \"basis_terms\": [\n      \"1/XLD\",\n      \"LC_plasticizer\",\n      \"LC_antioxidant\"\n    ],\n    \"fitted_expression\": \"2.29921*LC_antioxidant - 0.0182123*LC_plasticizer + 1.04931 - 0.379884/XLD\",\n    \"train_rmse\": 0.05568,\n    \"inner_cv_rmse\": 0.06149,\n    \"val_rmse\": 0.11663,\n    \"complexity_ops\": 6,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.0,\n    \"violated_priors\": [\n      \"XLD\",\n      \"LC_plasticizer\"\n    ]\n  }\n]\n\nPropose 8 NEW or IMPROVED candidate models (avoid exact duplicates). Fix any monotonicity violations or domain instabilities, prune low-contribution terms to improve inner-CV and validation RMSE, and explore promising compact variations of the best-performing motifs. Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"ratio_inv_net\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"1/XLD\"\n    ],\n    \"rationale\": \"Models elongation as a plasticizer-to-crosslink ratio plus an inverse-network term, preserving positive plasticizer and negative crosslink dependencies.\"\n  },\n  {\n    \"id\": \"ratio_inv_unsat\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"1/XLD\",\n      \"v3\"\n    ],\n    \"rationale\": \"Adds bulk cis-unsaturation as a secondary oxidative/network modifier to the compact plasticizer-over-crosslink motif.\"\n  },\n  {\n    \"id\": \"ratio_inv_unsat_carbonyl\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"1/XLD\",\n      \"v3\",\n      \"v4\"\n    ],\n    \"rationale\": \"Separates plasticizer-network effects from bulk cis-unsaturation and bulk carbonyl oxidation products.\"\n  },\n  {\n    \"id\": \"ratio_inv_unsat_surf_carbonyl\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"1/XLD\",\n      \"v3\",\n      \"w4\"\n    ],\n    \"rationale\": \"Uses surface carbonyl oxidation as a secondary modifier while retaining the stable plasticizer-over-crosslink core.\"\n  },\n  {\n    \"id\": \"ratio_inv_unsat_surf_unsat\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"1/XLD\",\n      \"v3\",\n      \"w3\"\n    ],\n    \"rationale\": \"Includes surface cis-unsaturation to capture skin-layer aging differences without violating the enforced network/plasticizer priors.\"\n  },\n  {\n    \"id\": \"ratio_inv_antiox\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"1/XLD\",\n      \"LC_antioxidant\"\n    ],\n    \"rationale\": \"Adds residual antioxidant as a non-monotone-prior oxidative stabilizer while keeping the domain-safe ratio network core.\"\n  },\n  {\n    \"id\": \"ratio_exp_unsat\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"exp(-XLD)\",\n      \"v3\"\n    ],\n    \"rationale\": \"Replaces inverse network density with a saturating exponential network term and retains bulk unsaturation as a compact modifier.\"\n  },\n  {\n    \"id\": \"ratio_sq_net_unsat\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD**2\",\n      \"1/XLD\",\n      \"v3\"\n    ],\n    \"rationale\": \"Explores a stronger inverse-square crosslink penalty for plasticizer mobility while preserving positive plasticizer and negative XLD trends.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 2405,
+          "completion_tokens": 8242,
+          "total_tokens": 10647,
+          "prompt_tokens_details": {
+            "cached_tokens": 896
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 7620
+          },
+          "prompt_cache_hit_tokens": 896,
+          "prompt_cache_miss_tokens": 1509
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    },
+    {
+      "round": 2,
+      "temperature": 0.2,
+      "user_prompt": "Refinement round 2 for target 'Fe'.\nBelow is the machine-readable diagnostic feedback from fitting and evaluating the previous candidates on the training and validation splits:\n[\n  {\n    \"id\": \"ratio_plas_over_xld\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\"\n    ],\n    \"fitted_expression\": \"0.0167001*LC_plasticizer/XLD + 0.787248\",\n    \"train_rmse\": 0.07199,\n    \"inner_cv_rmse\": 0.07469,\n    \"val_rmse\": 0.13274,\n    \"complexity_ops\": 3,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 1.0,\n    \"violated_priors\": []\n  },\n  {\n    \"id\": \"inv_net_plas\",\n    \"basis_terms\": [\n      \"1/XLD\",\n      \"LC_plasticizer\"\n    ],\n    \"fitted_expression\": \"-0.0104272*LC_plasticizer + 0.465633 + 1.7572/XLD\",\n    \"train_rmse\": 0.06345,\n    \"inner_cv_rmse\": 0.06712,\n    \"val_rmse\": 0.09588,\n    \"complexity_ops\": 4,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.5,\n    \"violated_priors\": [\n      \"LC_plasticizer\"\n    ]\n  },\n  {\n    \"id\": \"log_plas_inv_net\",\n    \"basis_terms\": [\n      \"1/XLD\",\n      \"log(LC_plasticizer)\"\n    ],\n    \"fitted_expression\": \"-0.10602*log(LC_plasticizer) + 0.602411 + 1.76376/XLD\",\n    \"train_rmse\": 0.06352,\n    \"inner_cv_rmse\": 0.06678,\n    \"val_rmse\": 0.0957,\n    \"complexity_ops\": 5,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.5,\n    \"violated_priors\": [\n      \"LC_plasticizer\"\n    ]\n  },\n  {\n    \"id\": \"exp_net_plas\",\n    \"basis_terms\": [\n      \"exp(-XLD)\",\n      \"LC_plasticizer\"\n    ],\n    \"fitted_expression\": \"-0.0109789*LC_plasticizer + 0.823215 + 4.9375*exp(-XLD)\",\n    \"train_rmse\": 0.06222,\n    \"inner_cv_rmse\": 0.06612,\n    \"val_rmse\": 0.09673,\n    \"complexity_ops\": 5,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.5,\n    \"violated_priors\": [\n      \"LC_plasticizer\"\n    ]\n  },\n  {\n    \"id\": \"lin_net_plas\",\n    \"basis_terms\": [\n      \"XLD\",\n      \"LC_plasticizer\"\n    ],\n    \"fitted_expression\": \"-0.00963046*LC_plasticizer - 0.127938*XLD + 1.40752\",\n    \"train_rmse\": 0.06533,\n    \"inner_cv_rmse\": 0.06881,\n    \"val_rmse\": 0.09656,\n    \"complexity_ops\": 4,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.5,\n    \"violated_priors\": [\n      \"LC_plasticizer\"\n    ]\n  },\n  {\n    \"id\": \"ratio_inv_net\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"1/XLD\"\n    ],\n    \"fitted_expression\": \"-0.0362415*LC_plasticizer/XLD + 0.344668 + 2.17876/XLD\",\n    \"train_rmse\": 0.06362,\n    \"inner_cv_rmse\": 0.06725,\n    \"val_rmse\": 0.0962,\n    \"complexity_ops\": 5,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.5,\n    \"violated_priors\": [\n      \"LC_plasticizer\"\n    ]\n  },\n  {\n    \"id\": \"unsat_mod\",\n    \"basis_terms\": [\n      \"1/XLD\",\n      \"LC_plasticizer\",\n      \"v3\"\n    ],\n    \"fitted_expression\": \"-0.0123862*LC_plasticizer - 0.441306*v3 + 0.496593 + 2.00243/XLD\",\n    \"train_rmse\": 0.06179,\n    \"inner_cv_rmse\": 0.06847,\n    \"val_rmse\": 0.09231,\n    \"complexity_ops\": 6,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.5,\n    \"violated_priors\": [\n      \"LC_plasticizer\"\n    ]\n  },\n  {\n    \"id\": \"ratio_inv_unsat\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"1/XLD\",\n      \"v3\"\n    ],\n    \"fitted_expression\": \"-0.0441413*LC_plasticizer/XLD - 0.44622*v3 + 0.352149 + 2.52106/XLD\",\n    \"train_rmse\": 0.06194,\n    \"inner_cv_rmse\": 0.06848,\n    \"val_rmse\": 0.09253,\n    \"complexity_ops\": 7,\n    \"error\": null,\n    \"domain_safe\": true,\n    \"monotonicity_pass_rate\": 0.5,\n    \"violated_priors\": [\n      \"LC_plasticizer\"\n    ]\n  }\n]\n\nPropose 8 NEW or IMPROVED candidate models (avoid exact duplicates). Fix any monotonicity violations or domain instabilities, prune low-contribution terms to improve inner-CV and validation RMSE, and explore promising compact variations of the best-performing motifs. Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"ratio_plas_xld_v3\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"v3\"\n    ],\n    \"rationale\": \"The plasticizer-to-crosslink-density ratio enforces the expected positive plasticizer and negative XLD effects, while bulk cis-unsaturation v3 provides a compact network-state modifier.\"\n  },\n  {\n    \"id\": \"ratio_plas_xld_v4\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"v4\"\n    ],\n    \"rationale\": \"The plasticizer-to-XLD ratio captures the dominant network/plasticization balance, and bulk carbonyl v4 adds a low-complexity oxidative-aging correction.\"\n  },\n  {\n    \"id\": \"ratio_plas_xld_v3_v4\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"v3\",\n      \"v4\"\n    ],\n    \"rationale\": \"This compact model retains the monotonic plasticizer/network ratio while adding both cis-unsaturation and carbonyl oxidation modifiers for thermo-oxidative state.\"\n  },\n  {\n    \"id\": \"ratio_plas_xld_antiox\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"LC_antioxidant\"\n    ],\n    \"rationale\": \"The ratio term enforces the plasticizer and crosslink-density priors, while residual antioxidant content adds a chemically meaningful protective-aging modifier.\"\n  },\n  {\n    \"id\": \"log_ratio_plas_xld\",\n    \"basis_terms\": [\n      \"log(LC_plasticizer/XLD)\"\n    ],\n    \"rationale\": \"A single log-ratio term captures diminishing plasticizer benefits against network tightening while structurally preserving correct monotonic directions when its fitted coefficient is positive.\"\n  },\n  {\n    \"id\": \"exp_interaction_plas_xld\",\n    \"basis_terms\": [\n      \"LC_plasticizer*exp(-XLD)\"\n    ],\n    \"rationale\": \"This multiplicative interaction models plasticizer-driven extensibility with a saturating penalty from higher crosslink density, compactly encoding both literature priors.\"\n  },\n  {\n    \"id\": \"ratio_plas_xld_antiox_v3\",\n    \"basis_terms\": [\n      \"LC_plasticizer/XLD\",\n      \"LC_antioxidant\",\n      \"v3\"\n    ],\n    \"rationale\": \"The plasticizer/XLD ratio captures primary network mobility, with antioxidant depletion and cis-unsaturation acting as secondary aging-state modifiers.\"\n  },\n  {\n    \"id\": \"ratio_plas_xld_sq_xld\",\n    \"basis_terms\": [\n      \"LC_plasticizer/(XLD**2)\"\n    ],\n    \"rationale\": \"A squared crosslink-density denominator strengthens the expected negative XLD effect while retaining a simple positive plasticizer dependence in a one-term monotonic motif.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 2367,
+          "completion_tokens": 7526,
+          "total_tokens": 9893,
+          "prompt_tokens_details": {
+            "cached_tokens": 896
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 6901
+          },
+          "prompt_cache_hit_tokens": 896,
+          "prompt_cache_miss_tokens": 1471
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    }
+  ],
+  "total_candidates_evaluated": 24,
+  "valid_candidates_count": 24,
+  "selected": {
+    "id": "exp_interaction_plas_xld",
+    "basis_terms": [
+      "LC_plasticizer*exp(-XLD)"
+    ],
+    "rationale": "This multiplicative interaction models plasticizer-driven extensibility with a saturating penalty from higher crosslink density, compactly encoding both literature priors.",
+    "round": 2,
+    "expression": "0.279065*LC_plasticizer*exp(-XLD) + 0.752932",
+    "coefficients": [
+      0.7529316974708717,
+      0.27906501241082465
+    ],
+    "train_metrics": {
+      "rmse": 0.06712945537135975,
+      "mae": 0.053775550224405715,
+      "r2": 0.1400741311413175
+    },
+    "val_metrics": {
+      "rmse": 0.11558762925502927,
+      "mae": 0.10499804522391745,
+      "r2": -1.866137517279438
+    },
+    "inner_cv_rmse": 0.06972796961990296,
+    "complexity": {
+      "operation_count": 4,
+      "symbol_count": 2,
+      "n_params": 2,
+      "complexity_score": 5.0
+    },
+    "physics_audit": {
+      "parse_ok": true,
+      "domain_safe": true,
+      "train_finite_fraction": 1.0,
+      "box_finite_fraction": 1.0,
+      "positive_over_train_box": true,
+      "pred_train_min": 0.7993095533625355,
+      "pred_train_max": 0.9464053915953305,
+      "pred_box_min": 0.7888429942134138,
+      "pred_box_max": 0.9533418815838405,
+      "monotonicity_pass_rate": 1.0,
+      "any_violation": false,
+      "checks": [
+        {
+          "feature": "XLD",
+          "expected_direction": "decreasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            2.8661,
+            4.1238
+          ]
+        },
+        {
+          "feature": "LC_plasticizer",
+          "expected_direction": "increasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            7.44,
+            13.03
+          ]
+        }
+      ]
+    },
+    "selection_loss": 1.3866438612476342,
+    "error": null,
+    "test_metrics": {
+      "rmse": 0.07067345724121123,
+      "mae": 0.05804869821861358,
+      "r2": -0.00807055016404723
+    }
+  },
+  "shortlist_top10": [
+    {
+      "id": "exp_interaction_plas_xld",
+      "basis_terms": [
+        "LC_plasticizer*exp(-XLD)"
+      ],
+      "rationale": "This multiplicative interaction models plasticizer-driven extensibility with a saturating penalty from higher crosslink density, compactly encoding both literature priors.",
+      "round": 2,
+      "expression": "0.279065*LC_plasticizer*exp(-XLD) + 0.752932",
+      "coefficients": [
+        0.7529316974708717,
+        0.27906501241082465
+      ],
+      "train_metrics": {
+        "rmse": 0.06712945537135975,
+        "mae": 0.053775550224405715,
+        "r2": 0.1400741311413175
+      },
+      "val_metrics": {
+        "rmse": 0.11558762925502927,
+        "mae": 0.10499804522391745,
+        "r2": -1.866137517279438
+      },
+      "inner_cv_rmse": 0.06972796961990296,
+      "complexity": {
+        "operation_count": 4,
+        "symbol_count": 2,
+        "n_params": 2,
+        "complexity_score": 5.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7993095533625355,
+        "pred_train_max": 0.9464053915953305,
+        "pred_box_min": 0.7888429942134138,
+        "pred_box_max": 0.9533418815838405,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.3866438612476342,
+      "error": null
+    },
+    {
+      "id": "ratio_plas_xld_sq_xld",
+      "basis_terms": [
+        "LC_plasticizer/(XLD**2)"
+      ],
+      "rationale": "A squared crosslink-density denominator strengthens the expected negative XLD effect while retaining a simple positive plasticizer dependence in a one-term monotonic motif.",
+      "round": 2,
+      "expression": "0.110739*LC_plasticizer/XLD**2 + 0.74353",
+      "coefficients": [
+        0.7435300361353926,
+        0.11073912672996068
+      ],
+      "train_metrics": {
+        "rmse": 0.0696826518923294,
+        "mae": 0.05503315622406246,
+        "r2": 0.0734174720335683
+      },
+      "val_metrics": {
+        "rmse": 0.12431329970619646,
+        "mae": 0.11003389717397496,
+        "r2": -2.315198215991125
+      },
+      "inner_cv_rmse": 0.07372933653712602,
+      "complexity": {
+        "operation_count": 4,
+        "symbol_count": 2,
+        "n_params": 2,
+        "complexity_score": 5.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.8005416412059598,
+        "pred_train_max": 0.9077269960199339,
+        "pred_box_min": 0.7940299087734867,
+        "pred_box_max": 0.9149912757900356,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.4778121505860808,
+      "error": null
+    },
+    {
+      "id": "ratio_plas_over_xld",
+      "basis_terms": [
+        "LC_plasticizer/XLD"
+      ],
+      "rationale": "A single ratio captures plasticizer-enhanced chain mobility opposed by crosslink network tightening, naturally decreasing with XLD and increasing with LC_plasticizer.",
+      "round": 0,
+      "expression": "0.0167001*LC_plasticizer/XLD + 0.787248",
+      "coefficients": [
+        0.7872483293894866,
+        0.016700141130610205
+      ],
+      "train_metrics": {
+        "rmse": 0.07198546259454934,
+        "mae": 0.05585728622778894,
+        "r2": 0.011163779077257185
+      },
+      "val_metrics": {
+        "rmse": 0.13273703509960094,
+        "mae": 0.11484814491747078,
+        "r2": -2.779710498129936
+      },
+      "inner_cv_rmse": 0.07468814287819389,
+      "complexity": {
+        "operation_count": 3,
+        "symbol_count": 2,
+        "n_params": 2,
+        "complexity_score": 4.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.8199321362620018,
+        "pred_train_max": 0.858218035239524,
+        "pred_box_min": 0.8201708940535142,
+        "pred_box_max": 0.860687586017127,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.5327730596330262,
+      "error": null
+    },
+    {
+      "id": "log_ratio_plas_xld",
+      "basis_terms": [
+        "log(LC_plasticizer/XLD)"
+      ],
+      "rationale": "A single log-ratio term captures diminishing plasticizer benefits against network tightening while structurally preserving correct monotonic directions when its fitted coefficient is positive.",
+      "round": 2,
+      "expression": "0.0289284*log(LC_plasticizer/XLD) + 0.806406",
+      "coefficients": [
+        0.8064062600656661,
+        0.028928408675913758
+      ],
+      "train_metrics": {
+        "rmse": 0.07225220904140678,
+        "mae": 0.05626045114221654,
+        "r2": 0.0038218174084823087
+      },
+      "val_metrics": {
+        "rmse": 0.13363437896863398,
+        "mae": 0.11539754559266441,
+        "r2": -2.8309872878542293
+      },
+      "inner_cv_rmse": 0.07413636389427719,
+      "complexity": {
+        "operation_count": 4,
+        "symbol_count": 2,
+        "n_params": 2,
+        "complexity_score": 5.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.8258307009527825,
+        "pred_train_max": 0.8482608542460437,
+        "pred_box_min": 0.8243310896471583,
+        "pred_box_max": 0.8497785460462512,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.5511607693140885,
+      "error": null
+    },
+    {
+      "id": "ratio_plas_xld_v3",
+      "basis_terms": [
+        "LC_plasticizer/XLD",
+        "v3"
+      ],
+      "rationale": "The plasticizer-to-crosslink-density ratio enforces the expected positive plasticizer and negative XLD effects, while bulk cis-unsaturation v3 provides a compact network-state modifier.",
+      "round": 2,
+      "expression": "0.0167585*LC_plasticizer/XLD - 0.0622826*v3 + 0.797998",
+      "coefficients": [
+        0.7979979141667805,
+        0.01675846448407781,
+        -0.06228255556597369
+      ],
+      "train_metrics": {
+        "rmse": 0.0719530262482151,
+        "mae": 0.05553239770741314,
+        "r2": 0.012054709182211298
+      },
+      "val_metrics": {
+        "rmse": 0.1323710457858749,
+        "mae": 0.11489864170140332,
+        "r2": -2.758896012538066
+      },
+      "inner_cv_rmse": 0.07731930207755353,
+      "complexity": {
+        "operation_count": 5,
+        "symbol_count": 3,
+        "n_params": 3,
+        "complexity_score": 6.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.8224144398898167,
+        "pred_train_max": 0.8567316692216123,
+        "pred_box_min": 0.8174051169851273,
+        "pred_box_max": 0.8592428399740841,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.5838483928985727,
+      "error": null
+    },
+    {
+      "id": "ratio_plas_xld_v4",
+      "basis_terms": [
+        "LC_plasticizer/XLD",
+        "v4"
+      ],
+      "rationale": "The plasticizer-to-XLD ratio captures the dominant network/plasticization balance, and bulk carbonyl v4 adds a low-complexity oxidative-aging correction.",
+      "round": 2,
+      "expression": "0.0163353*LC_plasticizer/XLD + 0.526581*v4 + 0.765069",
+      "coefficients": [
+        0.7650684989101365,
+        0.016335296350257177,
+        0.5265811667471588
+      ],
+      "train_metrics": {
+        "rmse": 0.0717929961589041,
+        "mae": 0.056341749688747604,
+        "r2": 0.01644438299776818
+      },
+      "val_metrics": {
+        "rmse": 0.13546973506182436,
+        "mae": 0.11820033525166082,
+        "r2": -2.936940709582943
+      },
+      "inner_cv_rmse": 0.07839139404218186,
+      "complexity": {
+        "operation_count": 5,
+        "symbol_count": 3,
+        "n_params": 3,
+        "complexity_score": 6.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.814247845167597,
+        "pred_train_max": 0.8620447367044252,
+        "pred_box_min": 0.8102945615125244,
+        "pred_box_max": 0.8649231137456473,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.6140556058193947,
+      "error": null
+    },
+    {
+      "id": "ratio_plas_xld_v3_v4",
+      "basis_terms": [
+        "LC_plasticizer/XLD",
+        "v3",
+        "v4"
+      ],
+      "rationale": "This compact model retains the monotonic plasticizer/network ratio while adding both cis-unsaturation and carbonyl oxidation modifiers for thermo-oxidative state.",
+      "round": 2,
+      "expression": "0.013507*LC_plasticizer/XLD - 2.0976*v3 + 7.44369*v4 + 0.83575",
+      "coefficients": [
+        0.8357496636152651,
+        0.013506997416785514,
+        -2.0975998000754323,
+        7.443688800403615
+      ],
+      "train_metrics": {
+        "rmse": 0.06806973112442366,
+        "mae": 0.053407258201691704,
+        "r2": 0.11581562339109308
+      },
+      "val_metrics": {
+        "rmse": 0.15662505631205573,
+        "mae": 0.13736719287116206,
+        "r2": -4.262556744557467
+      },
+      "inner_cv_rmse": 0.07598831623143046,
+      "complexity": {
+        "operation_count": 7,
+        "symbol_count": 4,
+        "n_params": 4,
+        "complexity_score": 9.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7610904473403478,
+        "pred_train_max": 0.8816231238077011,
+        "pred_box_min": 0.5285983135521556,
+        "pred_box_max": 1.1187835472456276,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.7973484431058318,
+      "error": null
+    },
+    {
+      "id": "inv_net_plas",
+      "basis_terms": [
+        "1/XLD",
+        "LC_plasticizer"
+      ],
+      "rationale": "Inverse crosslink density models saturating network resistance while retaining a linear plasticizer sliding term.",
+      "round": 0,
+      "expression": "-0.0104272*LC_plasticizer + 0.465633 + 1.7572/XLD",
+      "coefficients": [
+        0.465632541095636,
+        1.7572016068116325,
+        -0.01042716702948845
+      ],
+      "train_metrics": {
+        "rmse": 0.06345371380578886,
+        "mae": 0.05576578084379016,
+        "r2": 0.23166811316677238
+      },
+      "val_metrics": {
+        "rmse": 0.09588082987819671,
+        "mae": 0.09268417146142566,
+        "r2": -0.9721406281522476
+      },
+      "inner_cv_rmse": 0.06712198374099869,
+      "complexity": {
+        "operation_count": 4,
+        "symbol_count": 2,
+        "n_params": 3,
+        "complexity_score": 5.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7671204707270503,
+        "pred_train_max": 0.9517276419644815,
+        "pred_box_min": 0.7635406549367201,
+        "pred_box_max": 0.9928946712856868,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 11.220718711870799,
+      "error": null
+    },
+    {
+      "id": "log_plas_inv_net",
+      "basis_terms": [
+        "1/XLD",
+        "log(LC_plasticizer)"
+      ],
+      "rationale": "Logarithmic plasticizer response captures diminishing mobility gains at higher residual plasticizer, coupled to inverse network constraint.",
+      "round": 0,
+      "expression": "-0.10602*log(LC_plasticizer) + 0.602411 + 1.76376/XLD",
+      "coefficients": [
+        0.6024112953465359,
+        1.7637620823484872,
+        -0.10601993724076178
+      ],
+      "train_metrics": {
+        "rmse": 0.0635229330265887,
+        "mae": 0.0554633607042193,
+        "r2": 0.22999091134012273
+      },
+      "val_metrics": {
+        "rmse": 0.09569556627735916,
+        "mae": 0.09255963984342755,
+        "r2": -0.9645267414232419
+      },
+      "inner_cv_rmse": 0.0667846094805864,
+      "complexity": {
+        "operation_count": 5,
+        "symbol_count": 2,
+        "n_params": 3,
+        "complexity_score": 6.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7677640590010919,
+        "pred_train_max": 0.9527694687924527,
+        "pred_box_min": 0.7653447191031155,
+        "pred_box_max": 0.9960905891925982,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 11.232213931688266,
+      "error": null
+    },
+    {
+      "id": "exp_net_plas",
+      "basis_terms": [
+        "exp(-XLD)",
+        "LC_plasticizer"
+      ],
+      "rationale": "Exponential attenuation by crosslink density represents rapidly reduced extensibility, with plasticizer adding a smooth mobility modifier.",
+      "round": 0,
+      "expression": "-0.0109789*LC_plasticizer + 0.823215 + 4.9375*exp(-XLD)",
+      "coefficients": [
+        0.8232146813377218,
+        4.937503728631325,
+        -0.010978855834665086
+      ],
+      "train_metrics": {
+        "rmse": 0.06221860414535503,
+        "mae": 0.05428067920588102,
+        "r2": 0.261287762354227
+      },
+      "val_metrics": {
+        "rmse": 0.09672906148999756,
+        "mae": 0.09326108483203119,
+        "r2": -1.0071889599347275
+      },
+      "inner_cv_rmse": 0.066116870235325,
+      "complexity": {
+        "operation_count": 5,
+        "symbol_count": 2,
+        "n_params": 3,
+        "complexity_score": 6.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7707996243725693,
+        "pred_train_max": 0.9705368884903578,
+        "pred_box_min": 0.7664220225777942,
+        "pred_box_max": 1.012254973771788,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 11.235915233166468,
+      "error": null
+    }
+  ],
+  "rejected_examples": [
+    {
+      "id": "lin_net_plas",
+      "basis_terms": [
+        "XLD",
+        "LC_plasticizer"
+      ],
+      "rationale": "Simple linear separation of network constraint and plasticizer mobility, with fitted negative XLD and positive plasticizer coefficients.",
+      "round": 0,
+      "expression": "-0.00963046*LC_plasticizer - 0.127938*XLD + 1.40752",
+      "coefficients": [
+        1.4075201111549416,
+        -0.12793773979375814,
+        -0.009630464427140162
+      ],
+      "train_metrics": {
+        "rmse": 0.06532748623537481,
+        "mae": 0.057510738065004535,
+        "r2": 0.18562082287745518
+      },
+      "val_metrics": {
+        "rmse": 0.09656317617862563,
+        "mae": 0.09318109058840038,
+        "r2": -1.0003104137518597
+      },
+      "inner_cv_rmse": 0.06880885284942814,
+      "complexity": {
+        "operation_count": 4,
+        "symbol_count": 2,
+        "n_params": 3,
+        "complexity_score": 5.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7660533936000001,
+        "pred_train_max": 0.9235378954000002,
+        "pred_box_min": 0.7634144716542483,
+        "pred_box_max": 0.96359682126633,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 11.236388984161994,
+      "error": null
+    },
+    {
+      "id": "inv_net_plas",
+      "basis_terms": [
+        "1/XLD",
+        "LC_plasticizer"
+      ],
+      "rationale": "Inverse crosslink density models saturating network resistance while retaining a linear plasticizer sliding term.",
+      "round": 0,
+      "expression": "-0.0104272*LC_plasticizer + 0.465633 + 1.7572/XLD",
+      "coefficients": [
+        0.465632541095636,
+        1.7572016068116325,
+        -0.01042716702948845
+      ],
+      "train_metrics": {
+        "rmse": 0.06345371380578886,
+        "mae": 0.05576578084379016,
+        "r2": 0.23166811316677238
+      },
+      "val_metrics": {
+        "rmse": 0.09588082987819671,
+        "mae": 0.09268417146142566,
+        "r2": -0.9721406281522476
+      },
+      "inner_cv_rmse": 0.06712198374099869,
+      "complexity": {
+        "operation_count": 4,
+        "symbol_count": 2,
+        "n_params": 3,
+        "complexity_score": 5.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7671204707270503,
+        "pred_train_max": 0.9517276419644815,
+        "pred_box_min": 0.7635406549367201,
+        "pred_box_max": 0.9928946712856868,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 11.220718711870799,
+      "error": null
+    },
+    {
+      "id": "log_plas_inv_net",
+      "basis_terms": [
+        "1/XLD",
+        "log(LC_plasticizer)"
+      ],
+      "rationale": "Logarithmic plasticizer response captures diminishing mobility gains at higher residual plasticizer, coupled to inverse network constraint.",
+      "round": 0,
+      "expression": "-0.10602*log(LC_plasticizer) + 0.602411 + 1.76376/XLD",
+      "coefficients": [
+        0.6024112953465359,
+        1.7637620823484872,
+        -0.10601993724076178
+      ],
+      "train_metrics": {
+        "rmse": 0.0635229330265887,
+        "mae": 0.0554633607042193,
+        "r2": 0.22999091134012273
+      },
+      "val_metrics": {
+        "rmse": 0.09569556627735916,
+        "mae": 0.09255963984342755,
+        "r2": -0.9645267414232419
+      },
+      "inner_cv_rmse": 0.0667846094805864,
+      "complexity": {
+        "operation_count": 5,
+        "symbol_count": 2,
+        "n_params": 3,
+        "complexity_score": 6.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7677640590010919,
+        "pred_train_max": 0.9527694687924527,
+        "pred_box_min": 0.7653447191031155,
+        "pred_box_max": 0.9960905891925982,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 11.232213931688266,
+      "error": null
+    },
+    {
+      "id": "exp_net_plas",
+      "basis_terms": [
+        "exp(-XLD)",
+        "LC_plasticizer"
+      ],
+      "rationale": "Exponential attenuation by crosslink density represents rapidly reduced extensibility, with plasticizer adding a smooth mobility modifier.",
+      "round": 0,
+      "expression": "-0.0109789*LC_plasticizer + 0.823215 + 4.9375*exp(-XLD)",
+      "coefficients": [
+        0.8232146813377218,
+        4.937503728631325,
+        -0.010978855834665086
+      ],
+      "train_metrics": {
+        "rmse": 0.06221860414535503,
+        "mae": 0.05428067920588102,
+        "r2": 0.261287762354227
+      },
+      "val_metrics": {
+        "rmse": 0.09672906148999756,
+        "mae": 0.09326108483203119,
+        "r2": -1.0071889599347275
+      },
+      "inner_cv_rmse": 0.066116870235325,
+      "complexity": {
+        "operation_count": 5,
+        "symbol_count": 2,
+        "n_params": 3,
+        "complexity_score": 6.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7707996243725693,
+        "pred_train_max": 0.9705368884903578,
+        "pred_box_min": 0.7664220225777942,
+        "pred_box_max": 1.012254973771788,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 11.235915233166468,
+      "error": null
+    },
+    {
+      "id": "antiox_mod",
+      "basis_terms": [
+        "1/XLD",
+        "LC_plasticizer",
+        "LC_antioxidant"
+      ],
+      "rationale": "Residual antioxidant acts as an oxidative-protection modifier on top of inverse network constraint and plasticizer mobility.",
+      "round": 0,
+      "expression": "2.29921*LC_antioxidant - 0.0182123*LC_plasticizer + 1.04931 - 0.379884/XLD",
+      "coefficients": [
+        1.0493082788859842,
+        -0.3798836832088922,
+        -0.018212262081437218,
+        2.29921424661325
+      ],
+      "train_metrics": {
+        "rmse": 0.05567600350119125,
+        "mae": 0.04724758549525882,
+        "r2": 0.4084780384600737
+      },
+      "val_metrics": {
+        "rmse": 0.11663134848648371,
+        "mae": 0.10694488892968043,
+        "r2": -1.9181318137457062
+      },
+      "inner_cv_rmse": 0.061485515657418485,
+      "complexity": {
+        "operation_count": 6,
+        "symbol_count": 3,
+        "n_params": 4,
+        "complexity_score": 7.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7698748434978094,
+        "pred_train_max": 1.0133808960479747,
+        "pred_box_min": 0.7625924658737502,
+        "pred_box_max": 1.107867058267026,
+        "monotonicity_pass_rate": 0.0,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 11.380836366550206,
+      "error": null
+    },
+    {
+      "id": "unsat_mod",
+      "basis_terms": [
+        "1/XLD",
+        "LC_plasticizer",
+        "v3"
+      ],
+      "rationale": "Bulk cis-1,4 unsaturation is added as a retained-chain-connectivity modifier alongside network and plasticizer effects.",
+      "round": 0,
+      "expression": "-0.0123862*LC_plasticizer - 0.441306*v3 + 0.496593 + 2.00243/XLD",
+      "coefficients": [
+        0.4965927289821821,
+        2.0024308984002865,
+        -0.012386159647929263,
+        -0.4413060804108583
+      ],
+      "train_metrics": {
+        "rmse": 0.061790628505769975,
+        "mae": 0.053010928166311755,
+        "r2": 0.27141539257960423
+      },
+      "val_metrics": {
+        "rmse": 0.09231024858683601,
+        "mae": 0.08969632798030813,
+        "r2": -0.8279914178190413
+      },
+      "inner_cv_rmse": 0.0684718696110918,
+      "complexity": {
+        "operation_count": 6,
+        "symbol_count": 3,
+        "n_params": 4,
+        "complexity_score": 7.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7556108325324602,
+        "pred_train_max": 0.9559294965721469,
+        "pred_box_min": 0.736517821485557,
+        "pred_box_max": 1.0339028466426126,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 11.239481891167333,
+      "error": null
+    },
+    {
+      "id": "quad_plas_carbonyl",
+      "basis_terms": [
+        "1/XLD",
+        "LC_plasticizer",
+        "LC_plasticizer**2",
+        "w4"
+      ],
+      "rationale": "A quadratic plasticizer modifier allows nonlinear mobility enhancement while surface carbonyl tracks oxidative damage with inverse network constraint.",
+      "round": 0,
+      "expression": "-0.00136246*LC_plasticizer**2 + 0.0182351*LC_plasticizer + 1.23108*w4 + 0.261175 + 1.77332/XLD",
+      "coefficients": [
+        0.2611748859345487,
+        1.7733179870883953,
+        0.018235130282992704,
+        -0.001362459367553772,
+        1.2310830493361233
+      ],
+      "train_metrics": {
+        "rmse": 0.06218440509427298,
+        "mae": 0.055246826755788604,
+        "r2": 0.2620996196693015
+      },
+      "val_metrics": {
+        "rmse": 0.09864849875918881,
+        "mae": 0.09393555083938926,
+        "r2": -1.0876383798008535
+      },
+      "inner_cv_rmse": 0.06925073197304121,
+      "complexity": {
+        "operation_count": 9,
+        "symbol_count": 3,
+        "n_params": 5,
+        "complexity_score": 10.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7719853771818947,
+        "pred_train_max": 0.9410931710680317,
+        "pred_box_min": 0.7426618021575208,
+        "pred_box_max": 1.0143093729623474,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 11.337479404186086,
+      "error": null
+    },
+    {
+      "id": "ratio_inv_net",
+      "basis_terms": [
+        "LC_plasticizer/XLD",
+        "1/XLD"
+      ],
+      "rationale": "Models elongation as a plasticizer-to-crosslink ratio plus an inverse-network term, preserving positive plasticizer and negative crosslink dependencies.",
+      "round": 1,
+      "expression": "-0.0362415*LC_plasticizer/XLD + 0.344668 + 2.17876/XLD",
+      "coefficients": [
+        0.3446679659026556,
+        -0.03624154834720463,
+        2.178760309397068
+      ],
+      "train_metrics": {
+        "rmse": 0.06362118520278082,
+        "mae": 0.0559829389574019,
+        "r2": 0.22760709265807455
+      },
+      "val_metrics": {
+        "rmse": 0.09619836405348264,
+        "mae": 0.0929203236435549,
+        "r2": -0.9852247659694051
+      },
+      "inner_cv_rmse": 0.06724601912922135,
+      "complexity": {
+        "operation_count": 5,
+        "symbol_count": 2,
+        "n_params": 3,
+        "complexity_score": 6.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7685455740514076,
+        "pred_train_max": 0.9508361483549074,
+        "pred_box_min": 0.7661702729374599,
+        "pred_box_max": 1.002730089314115,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 11.238902267295554,
+      "error": null
+    },
+    {
+      "id": "ratio_inv_unsat",
+      "basis_terms": [
+        "LC_plasticizer/XLD",
+        "1/XLD",
+        "v3"
+      ],
+      "rationale": "Adds bulk cis-unsaturation as a secondary oxidative/network modifier to the compact plasticizer-over-crosslink motif.",
+      "round": 1,
+      "expression": "-0.0441413*LC_plasticizer/XLD - 0.44622*v3 + 0.352149 + 2.52106/XLD",
+      "coefficients": [
+        0.35214925586019935,
+        -0.044141338440430056,
+        2.5210643607541297,
+        -0.4462204230338609
+      ],
+      "train_metrics": {
+        "rmse": 0.061935480382904445,
+        "mae": 0.05303335282058333,
+        "r2": 0.2679954387036575
+      },
+      "val_metrics": {
+        "rmse": 0.09253319422632432,
+        "mae": 0.08983703533455745,
+        "r2": -0.8368319282906065
+      },
+      "inner_cv_rmse": 0.0684788697848944,
+      "complexity": {
+        "operation_count": 7,
+        "symbol_count": 3,
+        "n_params": 4,
+        "complexity_score": 8.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7567575781730721,
+        "pred_train_max": 0.9547313340379262,
+        "pred_box_min": 0.7326788606449613,
+        "pred_box_max": 1.028649205139536,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 11.256219272158091,
+      "error": null
+    },
+    {
+      "id": "ratio_inv_unsat_carbonyl",
+      "basis_terms": [
+        "LC_plasticizer/XLD",
+        "1/XLD",
+        "v3",
+        "v4"
+      ],
+      "rationale": "Separates plasticizer-network effects from bulk cis-unsaturation and bulk carbonyl oxidation products.",
+      "round": 1,
+      "expression": "-0.0417967*LC_plasticizer/XLD - 1.97149*v3 + 5.68966*v4 + 0.416365 + 2.32112/XLD",
+      "coefficients": [
+        0.4163652328314429,
+        -0.041796699470979956,
+        2.3211200383093464,
+        -1.9714867375081166,
+        5.68966214429421
+      ],
+      "train_metrics": {
+        "rmse": 0.05938649608461822,
+        "mae": 0.051484911128131736,
+        "r2": 0.32700758406205976
+      },
+      "val_metrics": {
+        "rmse": 0.10851674073668333,
+        "mae": 0.1045309175670078,
+        "r2": -1.5262003690040866
+      },
+      "inner_cv_rmse": 0.07080592911268153,
+      "complexity": {
+        "operation_count": 9,
+        "symbol_count": 4,
+        "n_params": 5,
+        "complexity_score": 11.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7629464598789474,
+        "pred_train_max": 0.9511503621909669,
+        "pred_box_min": 0.5585973726341432,
+        "pred_box_max": 1.1937976134895858,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 11.429622515099814,
+      "error": null
+    }
+  ]
+}

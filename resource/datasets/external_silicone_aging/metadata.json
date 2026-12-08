@@ -1,0 +1,24 @@
+{
+  "dataset_name": "Silicone Rubber Multi-Field Thermo-Oxidative Aging (PhyAge-EMR Baseline B0 Cohort)",
+  "source_repository": "https://github.com/a18907052542-lang/PhyAge-EMR",
+  "n_rows": 240,
+  "n_unique_specimens": 48,
+  "temperatures_C": [
+    70,
+    90,
+    110,
+    130
+  ],
+  "feature_columns": [
+    "CI_surface",
+    "CI_core",
+    "XLD_surface",
+    "XLD_core",
+    "T_degC",
+    "RH_percent",
+    "salt_fog_h_per_cycle",
+    "compression_percent"
+  ],
+  "target_column": "F_over_F0",
+  "target_description": "Normalized mechanical contact-force retention (F / F0, dimensionless)"
+}

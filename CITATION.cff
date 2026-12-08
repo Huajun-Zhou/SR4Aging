@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+title: "SR4Aging: Physics-Guided Symbolic Regression with LLM Assistance for Interpretable Modeling of Polybutadiene Rubber Aging"
+message: "If you use this code, data splits, or archived symbolic-regression artifacts in your research, please cite the associated manuscript and software archive."
+type: software
+version: "1.0.0"
+date-released: "2026-12-08"
+repository-code: "https://github.com/yaokeyao/SR4Aging"
+license: MIT
+authors:
+  - family-names: Zhou
+    given-names: Huajun
+    orcid: "https://orcid.org/0009-0007-7059-4894"
+    affiliation: "College of Physics and Electronic Engineering, Sichuan Normal University, Chengdu, China"
+  - family-names: Jia
+    given-names: Guozhu
+    orcid: "https://orcid.org/0000-0002-1650-4276"
+    affiliation: "College of Physics and Electronic Engineering, Sichuan Normal University, Chengdu, China"
+keywords:
+  - symbolic regression
+  - polybutadiene rubber
+  - polymer aging
+  - physics-guided modeling
+  - large language models
+  - materials informatics
+preferred-citation:
+  type: article
+  title: "Physics-Guided Symbolic Regression with LLM Assistance for Interpretable Modeling of Polybutadiene Rubber Aging"
+  journal: "Journal of Rubber Research"
+  year: 2026
+  authors:
+    - family-names: Zhou
+      given-names: Huajun
+      orcid: "https://orcid.org/0009-0007-7059-4894"
+    - family-names: Jia
+      given-names: Guozhu
+      orcid: "https://orcid.org/0000-0002-1650-4276"

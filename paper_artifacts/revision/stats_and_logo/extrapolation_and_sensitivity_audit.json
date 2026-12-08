@@ -1,0 +1,556 @@
+[
+  {
+    "name": "Eq10_Fe_manuscript",
+    "target": "Fe",
+    "expression": "0.157 + (2.44 - 0.35*w4 + 16.33*w4**2)/XLD - 1.15*w2",
+    "free_variables": [
+      "XLD",
+      "w2",
+      "w4"
+    ],
+    "observed_prediction_range": [
+      0.7137418885740514,
+      0.9829831360496842
+    ],
+    "physics_audit": {
+      "parse_ok": true,
+      "domain_safe": true,
+      "train_finite_fraction": 1.0,
+      "box_finite_fraction": 1.0,
+      "positive_over_train_box": true,
+      "pred_train_min": 0.7137418885740514,
+      "pred_train_max": 0.9829831360496842,
+      "pred_box_min": 0.7046891169897012,
+      "pred_box_max": 1.0050895184044641,
+      "monotonicity_pass_rate": 1.0,
+      "any_violation": false,
+      "checks": [
+        {
+          "feature": "XLD",
+          "expected_direction": "decreasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            2.8661,
+            4.1238
+          ]
+        },
+        {
+          "feature": "LC_plasticizer",
+          "expected_direction": "increasing",
+          "status": "neutral_absent",
+          "pass": true,
+          "violation_fraction": 0.0
+        }
+      ]
+    },
+    "perturbation_sensitivity_1pct": {
+      "XLD": {
+        "epsilon_1pct_range": 0.012577000000000003,
+        "mean_abs_delta": 0.002331615656078378,
+        "max_abs_delta": 0.0037295235429666285,
+        "normalized_mean_delta": 0.00865994968430458
+      },
+      "w2": {
+        "epsilon_1pct_range": 0.0005383,
+        "mean_abs_delta": 0.0006190450000000027,
+        "max_abs_delta": 0.0006190450000000958,
+        "normalized_mean_delta": 0.002299220516187915
+      },
+      "w4": {
+        "epsilon_1pct_range": 0.0004963000000000001,
+        "mean_abs_delta": 0.00014251045111410364,
+        "max_abs_delta": 0.00028461348476505055,
+        "normalized_mean_delta": 0.0005293039326264498
+      }
+    },
+    "extrapolation_stress_test": {
+      "margin_0pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 0.6952883523577108,
+        "pred_max": 1.0199939111404484,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.8661,
+          4.1238
+        ],
+        "v3_tested_range": [
+          0.07768,
+          0.24739
+        ],
+        "w4_tested_range": [
+          0.02113,
+          0.07076
+        ]
+      },
+      "margin_10pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 0.6718174832017006,
+        "pred_max": 1.056875000330392,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.7403299999999997,
+          4.24957
+        ],
+        "v3_tested_range": [
+          0.060709,
+          0.264361
+        ],
+        "w4_tested_range": [
+          0.016166999999999997,
+          0.075723
+        ]
+      },
+      "margin_20pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 0.6476793535650949,
+        "pred_max": 1.1091761525960167,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.61456,
+          4.3753400000000005
+        ],
+        "v3_tested_range": [
+          0.043738,
+          0.281332
+        ],
+        "w4_tested_range": [
+          0.011203999999999997,
+          0.08068600000000001
+        ]
+      },
+      "margin_35pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 0.6153060878019956,
+        "pred_max": 1.1781908218319697,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.4259049999999998,
+          4.563995
+        ],
+        "v3_tested_range": [
+          0.018281500000000006,
+          0.3067885
+        ],
+        "w4_tested_range": [
+          0.003759499999999999,
+          0.0881305
+        ]
+      }
+    }
+  },
+  {
+    "name": "G4_Fe_consensus_2param",
+    "target": "Fe",
+    "expression": "0.1254 + 2.5281/XLD",
+    "free_variables": [
+      "XLD"
+    ],
+    "observed_prediction_range": [
+      0.7384510694020079,
+      1.0074697114545899
+    ],
+    "physics_audit": {
+      "parse_ok": true,
+      "domain_safe": true,
+      "train_finite_fraction": 1.0,
+      "box_finite_fraction": 1.0,
+      "positive_over_train_box": true,
+      "pred_train_min": 0.7384510694020079,
+      "pred_train_max": 1.0074697114545899,
+      "pred_box_min": 0.7385591751379483,
+      "pred_box_max": 1.0057312845724142,
+      "monotonicity_pass_rate": 1.0,
+      "any_violation": false,
+      "checks": [
+        {
+          "feature": "XLD",
+          "expected_direction": "decreasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            2.8661,
+            4.1238
+          ]
+        },
+        {
+          "feature": "LC_plasticizer",
+          "expected_direction": "increasing",
+          "status": "neutral_absent",
+          "pass": true,
+          "violation_fraction": 0.0
+        }
+      ]
+    },
+    "perturbation_sensitivity_1pct": {
+      "XLD": {
+        "epsilon_1pct_range": 0.012577000000000003,
+        "mean_abs_delta": 0.0023997953182158596,
+        "max_abs_delta": 0.0038537810115426563,
+        "normalized_mean_delta": 0.008920553980592912
+      }
+    },
+    "extrapolation_stress_test": {
+      "margin_0pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 0.7385591751379483,
+        "pred_max": 1.00746226449289,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.8661,
+          4.1238
+        ],
+        "v3_tested_range": [
+          0.07768,
+          0.24739
+        ],
+        "w4_tested_range": [
+          0.02113,
+          0.07076
+        ]
+      },
+      "margin_10pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 0.7205993829245072,
+        "pred_max": 1.0478567708013686,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.7403299999999997,
+          4.24957
+        ],
+        "v3_tested_range": [
+          0.060709,
+          0.264361
+        ],
+        "w4_tested_range": [
+          0.016166999999999997,
+          0.075723
+        ]
+      },
+      "margin_20pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 0.7032427072153555,
+        "pred_max": 1.0922150299510054,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.61456,
+          4.3753400000000005
+        ],
+        "v3_tested_range": [
+          0.043738,
+          0.281332
+        ],
+        "w4_tested_range": [
+          0.011203999999999997,
+          0.08068600000000001
+        ]
+      },
+      "margin_35pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 0.6793695051548769,
+        "pred_max": 1.1673647127153326,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.4259049999999998,
+          4.563995
+        ],
+        "v3_tested_range": [
+          0.018281500000000006,
+          0.3067885
+        ],
+        "w4_tested_range": [
+          0.003759499999999999,
+          0.0881305
+        ]
+      }
+    }
+  },
+  {
+    "name": "Eq6_Hardness_manuscript",
+    "target": "Hardness",
+    "expression": "33.94 + 12.63*XLD + 0.192/v3 - 127.35*w4 + 1180.94*w4**2",
+    "free_variables": [
+      "XLD",
+      "v3",
+      "w4"
+    ],
+    "observed_prediction_range": [
+      68.15673777686555,
+      84.2656780841017
+    ],
+    "physics_audit": {
+      "parse_ok": true,
+      "domain_safe": true,
+      "train_finite_fraction": 1.0,
+      "box_finite_fraction": 1.0,
+      "positive_over_train_box": true,
+      "pred_train_min": 68.15673777686555,
+      "pred_train_max": 84.2656780841017,
+      "pred_box_min": 67.75248788107015,
+      "pred_box_max": 84.78169605867087,
+      "monotonicity_pass_rate": 1.0,
+      "any_violation": false,
+      "checks": [
+        {
+          "feature": "XLD",
+          "expected_direction": "increasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            2.8661,
+            4.1238
+          ]
+        },
+        {
+          "feature": "LC_plasticizer",
+          "expected_direction": "decreasing",
+          "status": "neutral_absent",
+          "pass": true,
+          "violation_fraction": 0.0
+        },
+        {
+          "feature": "v3",
+          "expected_direction": "decreasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            0.07768,
+            0.24739
+          ]
+        }
+      ]
+    },
+    "perturbation_sensitivity_1pct": {
+      "XLD": {
+        "epsilon_1pct_range": 0.012577000000000003,
+        "mean_abs_delta": 0.15884751000000147,
+        "max_abs_delta": 0.1588475100000153,
+        "normalized_mean_delta": 0.00986082926439594
+      },
+      "v3": {
+        "epsilon_1pct_range": 0.0016971,
+        "mean_abs_delta": 0.012401224227553976,
+        "max_abs_delta": 0.05284503831499876,
+        "normalized_mean_delta": 0.0007698348861584237
+      },
+      "w4": {
+        "epsilon_1pct_range": 0.0004963000000000001,
+        "mean_abs_delta": 0.014825241611432402,
+        "max_abs_delta": 0.03814431525120199,
+        "normalized_mean_delta": 0.0009203114127111702
+      }
+    },
+    "extrapolation_stress_test": {
+      "margin_0pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 67.75248788107015,
+        "pred_max": 85.2884912477594,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.8661,
+          4.1238
+        ],
+        "v3_tested_range": [
+          0.07768,
+          0.24739
+        ],
+        "w4_tested_range": [
+          0.02113,
+          0.07076
+        ]
+      },
+      "margin_10pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 66.04010698215515,
+        "pred_max": 88.05350048274647,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.7403299999999997,
+          4.24957
+        ],
+        "v3_tested_range": [
+          0.060709,
+          0.264361
+        ],
+        "w4_tested_range": [
+          0.016166999999999997,
+          0.075723
+        ]
+      },
+      "margin_20pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 64.36721889002047,
+        "pred_max": 91.45935349402635,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.61456,
+          4.3753400000000005
+        ],
+        "v3_tested_range": [
+          0.043738,
+          0.281332
+        ],
+        "w4_tested_range": [
+          0.011203999999999997,
+          0.08068600000000001
+        ]
+      },
+      "margin_35pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 62.05555861723455,
+        "pred_max": 99.27564172639575,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.4259049999999998,
+          4.563995
+        ],
+        "v3_tested_range": [
+          0.018281500000000006,
+          0.3067885
+        ],
+        "w4_tested_range": [
+          0.003759499999999999,
+          0.0881305
+        ]
+      }
+    }
+  },
+  {
+    "name": "G4_Hardness_consensus_2param",
+    "target": "Hardness",
+    "expression": "32.26 + 12.54*XLD",
+    "free_variables": [
+      "XLD"
+    ],
+    "observed_prediction_range": [
+      68.20089399999999,
+      83.972452
+    ],
+    "physics_audit": {
+      "parse_ok": true,
+      "domain_safe": true,
+      "train_finite_fraction": 1.0,
+      "box_finite_fraction": 1.0,
+      "positive_over_train_box": true,
+      "pred_train_min": 68.20089399999999,
+      "pred_train_max": 83.972452,
+      "pred_box_min": 68.27186798149307,
+      "pred_box_max": 83.96333460780001,
+      "monotonicity_pass_rate": 1.0,
+      "any_violation": false,
+      "checks": [
+        {
+          "feature": "XLD",
+          "expected_direction": "increasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            2.8661,
+            4.1238
+          ]
+        },
+        {
+          "feature": "LC_plasticizer",
+          "expected_direction": "decreasing",
+          "status": "neutral_absent",
+          "pass": true,
+          "violation_fraction": 0.0
+        },
+        {
+          "feature": "v3",
+          "expected_direction": "decreasing",
+          "status": "neutral_absent",
+          "pass": true,
+          "violation_fraction": 0.0
+        }
+      ]
+    },
+    "perturbation_sensitivity_1pct": {
+      "XLD": {
+        "epsilon_1pct_range": 0.012577000000000003,
+        "mean_abs_delta": 0.1577155799999972,
+        "max_abs_delta": 0.1577155800000014,
+        "normalized_mean_delta": 0.009999999999999813
+      }
+    },
+    "extrapolation_stress_test": {
+      "margin_0pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 68.2011974371516,
+        "pred_max": 83.96333460780001,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.8661,
+          4.1238
+        ],
+        "v3_tested_range": [
+          0.07768,
+          0.24739
+        ],
+        "w4_tested_range": [
+          0.02113,
+          0.07076
+        ]
+      },
+      "margin_10pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 66.62732755775546,
+        "pred_max": 85.52345239847301,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.7403299999999997,
+          4.24957
+        ],
+        "v3_tested_range": [
+          0.060709,
+          0.264361
+        ],
+        "w4_tested_range": [
+          0.016166999999999997,
+          0.075723
+        ]
+      },
+      "margin_20pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 65.05052664459151,
+        "pred_max": 87.12332803744268,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.61456,
+          4.3753400000000005
+        ],
+        "v3_tested_range": [
+          0.043738,
+          0.281332
+        ],
+        "w4_tested_range": [
+          0.011203999999999997,
+          0.08068600000000001
+        ]
+      },
+      "margin_35pct": {
+        "finite_fraction": 1.0,
+        "pred_min": 62.685573546904905,
+        "pred_max": 89.48765189238486,
+        "physically_plausible_bounds": true,
+        "xld_tested_range": [
+          2.4259049999999998,
+          4.563995
+        ],
+        "v3_tested_range": [
+          0.018281500000000006,
+          0.3067885
+        ],
+        "w4_tested_range": [
+          0.003759499999999999,
+          0.0881305
+        ]
+      }
+    }
+  }
+]

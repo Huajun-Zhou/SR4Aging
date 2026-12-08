@@ -1,0 +1,18 @@
+column,paper_symbol,role,unit,description
+sample,sample,identifier,,sample identifier in the released raw table
+w1,omega1,input,relative intensity,surface IR 2914 cm^-1
+w2,omega2,input,relative intensity,surface IR 2840 cm^-1
+w3,omega3,input,relative intensity,surface IR 964 cm^-1
+w4,omega4,input,relative intensity,surface IR 1736 cm^-1
+v1,nu1,input,relative intensity,cross-section IR 2914 cm^-1
+v2,nu2,input,relative intensity,cross-section IR 2840 cm^-1
+v3,nu3,input,relative intensity,cross-section IR 964 cm^-1
+v4,nu4,input,relative intensity,cross-section IR 1736 cm^-1
+XLD,XLD,input,mol/L,crosslink density
+LC_antioxidant,LCa,input,mg/g,antioxidant content
+LC_plasticizer,LCp,input,mg/g,plasticizer content
+Max_ts,Max_ts,excluded,unknown,measured mechanical quantity excluded from model inputs
+Me,Me,excluded,unknown,measured mechanical quantity excluded from model inputs
+Fe,Fe,target,normalized,elongation at fracture
+Modulus,Modulus,excluded,unknown,measured mechanical quantity excluded from model inputs
+Hardness,Hardness,target,HA,Shore hardness

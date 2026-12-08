@@ -1,0 +1,11 @@
+{
+  "timestamp_utc": "2026-12-04T15:54:41.837029+00:00",
+  "model_requested": "deepseek-flash",
+  "api_base": "https://api.deepseek.com/v1",
+  "candidates_per_round": 8,
+  "refinement_rounds": 2,
+  "temperature": 0.4,
+  "refinement_temperature": 0.2,
+  "seed": 42,
+  "python": "3.14.7"
+}

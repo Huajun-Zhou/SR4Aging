@@ -1,0 +1,374 @@
+{
+"evaluation_protocol_summary": {
+"model": "H = 33.94 + 12.63X + 0.192mu3^-1 - 127.35w4 + 1180.94w4^2",
+"variable_mapping": {
+"X": "XLD",
+"mu3": "v3",
+"w4": "w4",
+"target": "Hardness"
+},
+"dataset_path": "resource/datasets/srsd/polymer_aging_data.csv",
+"total_samples": 37,
+"splits": {
+"train": 26,
+"val": 4,
+"test": 7,
+"ratio": "7:1:2"
+},
+"runs": {
+"count": 5,
+"seeds": [
+1,
+2,
+3,
+4,
+5
+]
+},
+"cross_validation": {
+"folds": 5,
+"scope": "training_set",
+"refit": false
+},
+"validation_set_usage": "held_out_only"
+},
+"aggregated_test_performance": {
+"rmse_mean": 2.2439911785735975,
+"rmse_std": 0.8542740148993002,
+"mae_mean": 1.81545269391278,
+"mae_std": 0.7033286727770767,
+"cross_validation_error_dispersion": {
+"rmse_std_mean": 0.6915695017599364,
+"rmse_std_std": 0.12561232862424387,
+"mae_std_mean": 0.6139110471985599,
+"mae_std_std": 0.19310620335975562
+}
+},
+"per_run_diagnostics": [
+{
+"run_id": 1,
+"seed": 1,
+"split_sizes": {
+"train": 26,
+"val": 4,
+"test": 7
+},
+"test_metrics": {
+"rmse": 1.6013909215679438,
+"mae": 1.3539153501075438
+},
+"cv_fold_metrics": [
+{
+"rmse": 2.3302050623710966,
+"mae": 1.5736259884144321,
+"n": 6
+},
+{
+"rmse": 1.8180467666384248,
+"mae": 1.4169034984929567,
+"n": 5
+},
+{
+"rmse": 1.6137756792895777,
+"mae": 1.368522522866988,
+"n": 5
+},
+{
+"rmse": 3.127981070909567,
+"mae": 2.8748800234658263,
+"n": 5
+},
+{
+"rmse": 3.334058126509238,
+"mae": 3.057512253861924,
+"n": 5
+}
+],
+"cv_dispersion": {
+"rmse_mean": 2.444813341143581,
+"rmse_std": 0.767148849180117,
+"mae_mean": 2.0582888574204254,
+"mae_std": 0.8347633496959475
+}
+},
+{
+"run_id": 2,
+"seed": 2,
+"split_sizes": {
+"train": 26,
+"val": 4,
+"test": 7
+},
+"test_metrics": {
+"rmse": 3.2657850462215863,
+"mae": 2.81165188090439
+},
+"cv_fold_metrics": [
+{
+"rmse": 2.7003355282803225,
+"mae": 2.174014093850642,
+"n": 6
+},
+{
+"rmse": 1.6600985915141244,
+"mae": 1.4364889991129133,
+"n": 5
+},
+{
+"rmse": 2.011248242517794,
+"mae": 1.8655883343305164,
+"n": 5
+},
+{
+"rmse": 1.3507209184414857,
+"mae": 1.1452460197543388,
+"n": 5
+},
+{
+"rmse": 2.10199718520713,
+"mae": 1.5530608197109017,
+"n": 5
+}
+],
+"cv_dispersion": {
+"rmse_mean": 1.9648800931921713,
+"rmse_std": 0.5079195445370241,
+"mae_mean": 1.6348796533518624,
+"mae_std": 0.39676400693248437
+}
+},
+{
+"run_id": 3,
+"seed": 3,
+"split_sizes": {
+"train": 26,
+"val": 4,
+"test": 7
+},
+"test_metrics": {
+"rmse": 2.6134404318539572,
+"mae": 1.9998576973374793
+},
+"cv_fold_metrics": [
+{
+"rmse": 2.3573126640340383,
+"mae": 1.891520930304824,
+"n": 6
+},
+{
+"rmse": 2.414177460491964,
+"mae": 1.9383242348300285,
+"n": 5
+},
+{
+"rmse": 3.0505604794407017,
+"mae": 2.6070887527162854,
+"n": 5
+},
+{
+"rmse": 1.2580201268207845,
+"mae": 1.1184743851451344,
+"n": 5
+},
+{
+"rmse": 1.6271542296457373,
+"mae": 1.337165053978984,
+"n": 5
+}
+],
+"cv_dispersion": {
+"rmse_mean": 2.141444992086645,
+"rmse_std": 0.7057632927128443,
+"mae_mean": 1.7785146713950513,
+"mae_std": 0.5820840110374036
+}
+},
+{
+"run_id": 4,
+"seed": 4,
+"split_sizes": {
+"train": 26,
+"val": 4,
+"test": 7
+},
+"test_metrics": {
+"rmse": 2.5926541006135344,
+"mae": 1.9461853094454742
+},
+"cv_fold_metrics": [
+{
+"rmse": 2.9154048377473294,
+"mae": 2.3988766217504014,
+"n": 6
+},
+{
+"rmse": 1.8055673941805253,
+"mae": 1.6164451952675336,
+"n": 5
+},
+{
+"rmse": 2.0605166840913745,
+"mae": 1.7645388684713936,
+"n": 5
+},
+{
+"rmse": 2.57888683027334,
+"mae": 2.097566101609337,
+"n": 5
+},
+{
+"rmse": 1.284768282724052,
+"mae": 1.1748921835251167,
+"n": 5
+}
+],
+"cv_dispersion": {
+"rmse_mean": 2.1290288058033244,
+"rmse_std": 0.6408698253656193,
+"mae_mean": 1.8104637941247566,
+"mae_std": 0.4670013325399577
+}
+},
+{
+"run_id": 5,
+"seed": 5,
+"split_sizes": {
+"train": 26,
+"val": 4,
+"test": 7
+},
+"test_metrics": {
+"rmse": 1.1466853926109657,
+"mae": 0.9656532317690127
+},
+"cv_fold_metrics": [
+{
+"rmse": 1.4833272775277022,
+"mae": 1.1923515778059819,
+"n": 6
+},
+{
+"rmse": 2.491886681839688,
+"mae": 2.174350624007033,
+"n": 5
+},
+{
+"rmse": 3.494480265165559,
+"mae": 3.151834336598924,
+"n": 5
+},
+{
+"rmse": 2.642166406833766,
+"mae": 2.2433457891368507,
+"n": 5
+},
+{
+"rmse": 1.5553416580679882,
+"mae": 1.349188938105766,
+"n": 5
+}
+],
+"cv_dispersion": {
+"rmse_mean": 2.3334404578869408,
+"rmse_std": 0.8361459970040768,
+"mae_mean": 2.0222142531309113,
+"mae_std": 0.7889425357870065
+}
+}
+],
+"physical_constraint_compliance": {
+"monotonicity": {
+"X": {
+"derivative": 12.63,
+"trend": "increasing"
+},
+"mu3": {
+"derivative": "-0.192/mu3^2",
+"trend": "decreasing",
+"mu3_all_positive": true
+},
+"w4": {
+"derivative": "-127.35 + 2361.88*w4",
+"trend": "non_monotonic",
+"turning_point_w4": 0.05391891205311023
+}
+},
+"positivity_over_observed_range": {
+"all_samples_positive": true,
+"min_pred_sample": 68.15673777686557,
+"min_pred_corners": 67.81659963715057
+}
+},
+"numerical_stability_indicators": {
+"perturbation_scheme": {
+"type": "additive",
+"epsilon_fraction_of_range": 0.01,
+"epsilons": {
+"X": 0.012577000000000003,
+"mu3": 0.0016971,
+"w4": 0.0004963000000000001
+}
+},
+"sensitivity": {
+"X": {
+"mean_abs_delta": 0.15884750999999495,
+"max_abs_delta": 0.1588475100000153,
+"mean_abs_delta_normalized": 0.009860829264395545,
+"max_abs_delta_normalized": 0.009860829264396808
+},
+"mu3": {
+"mean_abs_delta": 0.012401224227555128,
+"max_abs_delta": 0.05284503831499876,
+"mean_abs_delta_normalized": 0.0007698348861584959,
+"max_abs_delta_normalized": 0.00328047887118067
+},
+"w4": {
+"mean_abs_delta": 0.014825241611433171,
+"max_abs_delta": 0.0381443152512162,
+"mean_abs_delta_normalized": 0.0009203114127112187,
+"max_abs_delta_normalized": 0.0023678972374167775
+}
+},
+"output_range": {
+"min": 68.15673777686557,
+"max": 84.2656780841017
+}
+},
+"term_contribution_analysis": {
+"term_statistics": {
+"const": {
+"mean": 33.94,
+"mean_abs": 33.94,
+"mean_abs_fraction": 0.3815775916832019
+},
+"X": {
+"mean": 46.185042648648654,
+"mean_abs": 46.185042648648654,
+"mean_abs_fraction": 0.5192450602727555
+},
+"mu3_inv": {
+"mean": 1.1481786590449565,
+"mean_abs": 1.1481786590449565,
+"mean_abs_fraction": 0.012908640175027186
+},
+"w4": {
+"mean": -5.417262486486487,
+"mean_abs": 5.417262486486487,
+"mean_abs_fraction": 0.060904713409230045
+},
+"w4_sq": {
+"mean": 2.2560391142670273,
+"mean_abs": 2.2560391142670273,
+"mean_abs_fraction": 0.02536399445978539
+}
+},
+"dominant_terms_by_mean_abs": [
+"X",
+"const",
+"w4",
+"w4_sq",
+"mu3_inv"
+]
+},
+"summary": "Across five random 7:1:2 splits (N=37), test RMSE 2.244 +/- 0.854 and MAE 1.815 +/- 0.703. Model increases with X, decreases with mu3 over observed ranges, and is U-shaped in w4 with minimum near w4~0.0539. Predictions are positive across observed samples (min 68.157). Largest mean absolute term contribution comes from X."
+}

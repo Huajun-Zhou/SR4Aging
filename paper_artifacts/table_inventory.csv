@@ -1,0 +1,8 @@
+table_id,file_path,description
+Table 2,paper_artifacts/data/data_dictionary.csv,Definitions units and observed ranges of the PB aging dataset variables (N = 37)
+Table 4,paper_artifacts/reported_metrics.csv,Strictly leak-free five-fold test performance complexity and prior compliance across all 10 methods
+Table S1,paper_artifacts/revision/llm_ablation/fe_physics_guided_fold3.json,Shortlisted and rejected Fold 3 candidate equations (paired with hardness_physics_guided_fold3.json)
+Table S2,paper_artifacts/revision/stats_and_logo/paired_statistics.json,Per-fold test RMSE and paired statistical comparisons (95% t-CI bootstrap CI paired t-test Wilcoxon)
+Table S3,paper_artifacts/revision/stats_and_logo/logo_summary.csv,PB LOTO/LOSO group out-of-distribution validation and domain-extrapolation stress audit
+Table S4,paper_artifacts/revision/external_validation/external_loto_summary.csv,Independent external 4-fold LOTO validation on the PhyAge-EMR silicone-rubber dataset (N = 240)
+Split Manifest,paper_artifacts/data/split_manifest.csv,Sample-level mapping from raw PB conditions to each canonical fold and split

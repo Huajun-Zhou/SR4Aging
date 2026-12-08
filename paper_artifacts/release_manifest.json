@@ -1,0 +1,14 @@
+{
+  "files": {
+    "reported_metrics": "paper_artifacts/reported_metrics.csv",
+    "data_dictionary": "paper_artifacts/data/data_dictionary.csv",
+    "split_manifest": "paper_artifacts/data/split_manifest.csv",
+    "repository_checks": "paper_artifacts/data/repository_checks.json",
+    "figure_inventory": "paper_artifacts/figure_inventory.csv",
+    "table_inventory": "paper_artifacts/table_inventory.csv",
+    "final_formulas": "paper_artifacts/final_formulas.csv",
+    "llm_diagnostic": "paper_artifacts/llm/diagnostic_report_hardness.json",
+    "framework_readme": "paper_artifacts/framework/README.md",
+    "framework_config": "configs/llm_sr/aging_framework.json"
+  }
+}

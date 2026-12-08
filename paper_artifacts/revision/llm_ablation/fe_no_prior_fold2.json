@@ -1,0 +1,929 @@
+{
+  "meta": {
+    "timestamp_utc": "2026-12-04T15:54:41.837029+00:00",
+    "model_requested": "deepseek-flash",
+    "api_base": "https://api.deepseek.com/v1",
+    "candidates_per_round": 8,
+    "refinement_rounds": 2,
+    "temperature": 0.4,
+    "refinement_temperature": 0.2,
+    "seed": 42,
+    "python": "3.14.7"
+  },
+  "target": "Fe",
+  "fold": 2,
+  "mode": "G3_LLM_SR_NoPrior",
+  "system_prompt": "You are a symbolic regression assistant modeling tabular target 'Fe' from numerical features.\nYou have NO domain-specific physical priors for this task.\n\nAvailable input variables (observed training ranges):\n- w1: min=0.04787, max=0.14487, mean=0.09019\n- w2: min=0, max=0.05383, mean=0.021184\n- w3: min=0.0962, max=0.2451, mean=0.16468\n- w4: min=0.02113, max=0.07076, mean=0.042392\n- v1: min=0, max=0.12602, mean=0.060193\n- v2: min=0, max=0.04847, mean=0.022116\n- v3: min=0.07768, max=0.23041, mean=0.17547\n- v4: min=0.01689, max=0.05935, mean=0.044248\n- XLD: min=2.8661, max=4.1238, mean=3.6162\n- LC_antioxidant: min=0.0211, max=0.1385, mean=0.041684\n- LC_plasticizer: min=7.44, max=13.03, mean=11.043\n\nAllowed mathematical operations for basis terms: +, -, *, /, **2, exp(), log(), sin(), cos().\nPropose compact symbolic regression models represented as linear combinations of 1 to 5 basis expressions (an intercept beta_0 is added automatically, and linear weights beta_j will be fitted by least squares on training data).\n\nReturn ONLY a valid JSON array of candidate objects. Each object MUST contain:\n- \"id\": short string identifier\n- \"basis_terms\": array of 1 to 5 valid SymPy/Python arithmetic expressions using ONLY the listed variable names (e.g., [\"w1\", \"w1*v3\", \"log(w3)\"])\n- \"rationale\": one-sentence justification\nDo NOT include numerical regression weights inside basis_terms (fitting is done numerically on the training split).\nAvoid dividing by variables whose training minimum is 0 (such as w2, v1, v2) or taking log() of non-positive variables.",
+  "rounds": [
+    {
+      "round": 0,
+      "temperature": 0.4,
+      "user_prompt": "Propose 8 diverse symbolic regression candidate models for target 'Fe' using 1 to 5 basis terms per candidate. Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"cand1\",\n    \"basis_terms\": [\"w1\", \"w2\", \"w3\", \"w4\", \"v1\"],\n    \"rationale\": \"Additive model over several compositional and one spectral variable to capture broad linear effects.\"\n  },\n  {\n    \"id\": \"cand2\",\n    \"basis_terms\": [\"v1\", \"v2\", \"v3\", \"v4\", \"XLD\"],\n    \"rationale\": \"Additive spectral-variable model exploring direct contributions from v1-v4 and XLD.\"\n  },\n  {\n    \"id\": \"cand3\",\n    \"basis_terms\": [\"w1\", \"v3\", \"w1*v3\", \"LC_antioxidant\", \"LC_plasticizer\"],\n    \"rationale\": \"Combines main effects with a compositional-spectral interaction and LC descriptors.\"\n  },\n  {\n    \"id\": \"cand4\",\n    \"basis_terms\": [\"w3\", \"v4\", \"w3/v4\", \"XLD\", \"LC_plasticizer\"],\n    \"rationale\": \"Uses a ratio of positive variables to represent relative scale differences alongside linear descriptors.\"\n  },\n  {\n    \"id\": \"cand5\",\n    \"basis_terms\": [\"log(w1)\", \"log(w3)\", \"v1\", \"v3\", \"XLD\"],\n    \"rationale\": \"Log-transformed positive compositional variables may capture nonlinear diminishing effects.\"\n  },\n  {\n    \"id\": \"cand6\",\n    \"basis_terms\": [\"w1**2\", \"v1**2\", \"w3*v3\", \"v2\", \"LC_antioxidant\"],\n    \"rationale\": \"Quadratic and interaction terms allow curvature and coupled effects while retaining linear components.\"\n  },\n  {\n    \"id\": \"cand7\",\n    \"basis_terms\": [\"w1/v3\", \"v1/v3\", \"w3/v4\", \"XLD\"],\n    \"rationale\": \"Ratio-based model probes normalized relationships among positive variables without zero-denominator issues.\"\n  },\n  {\n    \"id\": \"cand8\",\n    \"basis_terms\": [\"exp(-w1)\", \"exp(-v3)\", \"w2\", \"v2\", \"LC_plasticizer\"],\n    \"rationale\": \"Exponential saturation terms plus sparse compositional variables provide a nonlinear but compact alternative.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 564,
+          "completion_tokens": 1443,
+          "total_tokens": 2007,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 928
+          },
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 564
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    },
+    {
+      "round": 1,
+      "temperature": 0.2,
+      "user_prompt": "Refinement round 1 for target 'Fe'.\nBelow is the diagnostic feedback from fitting and evaluating the previous candidates on the training and validation splits:\n[\n  {\n    \"id\": \"cand7\",\n    \"basis_terms\": [\n      \"w1/v3\",\n      \"v1/v3\",\n      \"w3/v4\",\n      \"XLD\"\n    ],\n    \"fitted_expression\": \"-0.147698*XLD - 0.0792742*v1/v3 + 1.36705 - 0.0185727*w3/v4 + 0.197058*w1/v3\",\n    \"train_rmse\": 0.06272,\n    \"inner_cv_rmse\": 0.08088,\n    \"val_rmse\": 0.09146,\n    \"complexity_ops\": 11,\n    \"error\": null\n  },\n  {\n    \"id\": \"cand3\",\n    \"basis_terms\": [\n      \"w1\",\n      \"v3\",\n      \"w1*v3\",\n      \"LC_antioxidant\",\n      \"LC_plasticizer\"\n    ],\n    \"fitted_expression\": \"2.31716*LC_antioxidant - 0.0221486*LC_plasticizer + 9.97371*v3*w1 - 1.21576*v3 - 1.1444*w1 + 1.1465\",\n    \"train_rmse\": 0.05248,\n    \"inner_cv_rmse\": 0.06489,\n    \"val_rmse\": 0.11303,\n    \"complexity_ops\": 11,\n    \"error\": null\n  },\n  {\n    \"id\": \"cand2\",\n    \"basis_terms\": [\n      \"v1\",\n      \"v2\",\n      \"v3\",\n      \"v4\",\n      \"XLD\"\n    ],\n    \"fitted_expression\": \"-0.13323*XLD - 3.48243*v1 + 8.66766*v2 - 1.84641*v3 + 5.55809*v4 + 1.41628\",\n    \"train_rmse\": 0.06134,\n    \"inner_cv_rmse\": 0.08245,\n    \"val_rmse\": 0.0998,\n    \"complexity_ops\": 10,\n    \"error\": null\n  },\n  {\n    \"id\": \"cand6\",\n    \"basis_terms\": [\n      \"w1**2\",\n      \"v1**2\",\n      \"w3*v3\",\n      \"v2\",\n      \"LC_antioxidant\"\n    ],\n    \"fitted_expression\": \"1.97705*LC_antioxidant - 2.56155*v1**2 - 0.559984*v2 + 0.443217*v3*w3 + 2.11269*w1**2 + 0.753056\",\n    \"train_rmse\": 0.05506,\n    \"inner_cv_rmse\": 0.0687,\n    \"val_rmse\": 0.11395,\n    \"complexity_ops\": 13,\n    \"error\": null\n  },\n  {\n    \"id\": \"cand4\",\n    \"basis_terms\": [\n      \"w3\",\n      \"v4\",\n      \"w3/v4\",\n      \"XLD\",\n      \"LC_plasticizer\"\n    ],\n    \"fitted_expression\": \"-0.0114678*LC_plasticizer - 0.142875*XLD - 0.771509*v4 + 0.338184*w3 + 1.46305 - 0.000689358*w3/v4\",\n    \"train_rmse\": 0.06427,\n    \"inner_cv_rmse\": 0.11218,\n    \"val_rmse\": 0.09393,\n    \"complexity_ops\": 11,\n    \"error\": null\n  },\n  {\n    \"id\": \"cand5\",\n    \"basis_terms\": [\n      \"log(w1)\",\n      \"log(w3)\",\n      \"v1\",\n      \"v3\",\n      \"XLD\"\n    ],\n    \"fitted_expression\": \"-0.0851074*XLD - 0.432108*v1 - 0.469254*v3 - 1.01469*log(w1) + 1.21873*log(w3) + 1.00781\",\n    \"train_rmse\": 0.05876,\n    \"inner_cv_rmse\": 0.07293,\n    \"val_rmse\": 0.12605,\n    \"complexity_ops\": 12,\n    \"error\": null\n  },\n  {\n    \"id\": \"cand8\",\n    \"basis_terms\": [\n      \"exp(-w1)\",\n      \"exp(-v3)\",\n      \"w2\",\n      \"v2\",\n      \"LC_plasticizer\"\n    ],\n    \"fitted_expression\": \"-0.010089*LC_plasticizer - 2.13498*v2 + 1.2824*w2 + 0.960128 + 0.284292*exp(-w1) - 0.297731*exp(-v3)\",\n    \"train_rmse\": 0.06915,\n    \"inner_cv_rmse\": 0.08256,\n    \"val_rmse\": 0.12014,\n    \"complexity_ops\": 12,\n    \"error\": null\n  },\n  {\n    \"id\": \"cand1\",\n    \"basis_terms\": [\n      \"w1\",\n      \"w2\",\n      \"w3\",\n      \"w4\",\n      \"v1\"\n    ],\n    \"fitted_expression\": \"-1.06469*v1 - 11.6995*w1 + 2.33394*w2 + 5.23282*w3 + 6.57136*w4 + 0.768014\",\n    \"train_rmse\": 0.06182,\n    \"inner_cv_rmse\": 0.07866,\n    \"val_rmse\": 0.14128,\n    \"complexity_ops\": 10,\n    \"error\": null\n  }\n]\n\nPropose 8 NEW or IMPROVED candidate models (avoid exact duplicates) to reduce validation and cross-validation RMSE. Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"r1_ratio_simple\",\n    \"basis_terms\": [\"w1/v3\", \"v1/v3\", \"XLD\"],\n    \"rationale\": \"Drops the negligible w3/v4 contribution from the best validation candidate to reduce variance while retaining the dominant XLD and v-normalized w1/v1 signals.\"\n  },\n  {\n    \"id\": \"r2_ratio_antiox\",\n    \"basis_terms\": [\"w1/v3\", \"v1/v3\", \"XLD\", \"LC_antioxidant\"],\n    \"rationale\": \"Adds an antioxidant linear correction to the best ratio model to capture residual variation without increasing basis complexity too much.\"\n  },\n  {\n    \"id\": \"r3_ratio_plastic\",\n    \"basis_terms\": [\"w1/v3\", \"v1/v3\", \"XLD\", \"LC_plasticizer\"],\n    \"rationale\": \"Adds the plasticizer variable that appears in several low-validation fits as a linear correction to the strong XLD and ratio terms.\"\n  },\n  {\n    \"id\": \"r4_w4_ratio\",\n    \"basis_terms\": [\"w1/v3\", \"v1/v3\", \"w4/v4\", \"XLD\"],\n    \"rationale\": \"Replaces the small w3/v4 contribution in candidate 7 with w4/v4 to represent relative w/v balance more compactly.\"\n  },\n  {\n    \"id\": \"r5_cand4_slim\",\n    \"basis_terms\": [\"w3\", \"v4\", \"XLD\", \"LC_plasticizer\"],\n    \"rationale\": \"Removes the near-zero w3/v4 term from candidate 4, simplifying the model while preserving its lowest-validation linear structure.\"\n  },\n  {\n    \"id\": \"r6_combined\",\n    \"basis_terms\": [\"w1/v3\", \"v1/v3\", \"w3\", \"v4\", \"XLD\"],\n    \"rationale\": \"Combines the best ratio terms from candidate 7 with the useful linear w3 and v4 terms from candidate 4.\"\n  },\n  {\n    \"id\": \"r7_diff_antiox\",\n    \"basis_terms\": [\"(w1-v1)/v3\", \"w3/v4\", \"XLD\", \"LC_antioxidant\"],\n    \"rationale\": \"Uses a compact difference ratio to regularize the correlated w1/v3 and v1/v3 pair while retaining the antioxidant correction.\"\n  },\n  {\n    \"id\": \"r8_w2_ratio\",\n    \"basis_terms\": [\"w1/v3\", \"v1/v3\", \"w2/v3\", \"XLD\"],\n    \"rationale\": \"Adds w2/v3 safely since v3 is strictly positive, testing the residual w2 effect observed in linear candidates while keeping the strong ratio and XLD terms.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 1928,
+          "completion_tokens": 3971,
+          "total_tokens": 5899,
+          "prompt_tokens_details": {
+            "cached_tokens": 512
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 3349
+          },
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 1416
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    },
+    {
+      "round": 2,
+      "temperature": 0.2,
+      "user_prompt": "Refinement round 2 for target 'Fe'.\nBelow is the diagnostic feedback from fitting and evaluating the previous candidates on the training and validation splits:\n[\n  {\n    \"id\": \"r4_w4_ratio\",\n    \"basis_terms\": [\n      \"w1/v3\",\n      \"v1/v3\",\n      \"w4/v4\",\n      \"XLD\"\n    ],\n    \"fitted_expression\": \"-0.151074*XLD - 0.0717186*v1/v3 + 1.36439 + 0.181277*w4/v4 - 0.255938*w1/v3\",\n    \"train_rmse\": 0.06158,\n    \"inner_cv_rmse\": 0.07604,\n    \"val_rmse\": 0.08022,\n    \"complexity_ops\": 11,\n    \"error\": null\n  },\n  {\n    \"id\": \"r3_ratio_plastic\",\n    \"basis_terms\": [\n      \"w1/v3\",\n      \"v1/v3\",\n      \"XLD\",\n      \"LC_plasticizer\"\n    ],\n    \"fitted_expression\": \"-0.0145944*LC_plasticizer - 0.161619*XLD - 0.0948467*v1/v3 + 1.57497 + 0.0765732*w1/v3\",\n    \"train_rmse\": 0.05997,\n    \"inner_cv_rmse\": 0.07842,\n    \"val_rmse\": 0.08122,\n    \"complexity_ops\": 10,\n    \"error\": null\n  },\n  {\n    \"id\": \"r1_ratio_simple\",\n    \"basis_terms\": [\n      \"w1/v3\",\n      \"v1/v3\",\n      \"XLD\"\n    ],\n    \"fitted_expression\": \"-0.146416*XLD - 0.0803272*v1/v3 + 1.36621 + 0.0539295*w1/v3\",\n    \"train_rmse\": 0.06298,\n    \"inner_cv_rmse\": 0.07732,\n    \"val_rmse\": 0.0884,\n    \"complexity_ops\": 8,\n    \"error\": null\n  },\n  {\n    \"id\": \"r5_cand4_slim\",\n    \"basis_terms\": [\n      \"w3\",\n      \"v4\",\n      \"XLD\",\n      \"LC_plasticizer\"\n    ],\n    \"fitted_expression\": \"-0.0114789*LC_plasticizer - 0.142381*XLD - 0.677088*v4 + 0.323174*w3 + 1.4569\",\n    \"train_rmse\": 0.06427,\n    \"inner_cv_rmse\": 0.07349,\n    \"val_rmse\": 0.09407,\n    \"complexity_ops\": 8,\n    \"error\": null\n  },\n  {\n    \"id\": \"cand7\",\n    \"basis_terms\": [\n      \"w1/v3\",\n      \"v1/v3\",\n      \"w3/v4\",\n      \"XLD\"\n    ],\n    \"fitted_expression\": \"-0.147698*XLD - 0.0792742*v1/v3 + 1.36705 - 0.0185727*w3/v4 + 0.197058*w1/v3\",\n    \"train_rmse\": 0.06272,\n    \"inner_cv_rmse\": 0.08088,\n    \"val_rmse\": 0.09146,\n    \"complexity_ops\": 11,\n    \"error\": null\n  },\n  {\n    \"id\": \"r8_w2_ratio\",\n    \"basis_terms\": [\n      \"w1/v3\",\n      \"v1/v3\",\n      \"w2/v3\",\n      \"XLD\"\n    ],\n    \"fitted_expression\": \"-0.14696*XLD - 0.0744895*v1/v3 + 1.36537 + 0.0594729*w1/v3 - 0.0170304*w2/v3\",\n    \"train_rmse\": 0.06298,\n    \"inner_cv_rmse\": 0.08506,\n    \"val_rmse\": 0.08822,\n    \"complexity_ops\": 11,\n    \"error\": null\n  },\n  {\n    \"id\": \"r6_combined\",\n    \"basis_terms\": [\n      \"w1/v3\",\n      \"v1/v3\",\n      \"w3\",\n      \"v4\",\n      \"XLD\"\n    ],\n    \"fitted_expression\": \"-0.149046*XLD - 0.0811246*v1/v3 - 0.563699*v4 + 0.257729*w3 + 1.38138 + 0.012102*w1/v3\",\n    \"train_rmse\": 0.0628,\n    \"inner_cv_rmse\": 0.09508,\n    \"val_rmse\": 0.0882,\n    \"complexity_ops\": 12,\n    \"error\": null\n  },\n  {\n    \"id\": \"cand3\",\n    \"basis_terms\": [\n      \"w1\",\n      \"v3\",\n      \"w1*v3\",\n      \"LC_antioxidant\",\n      \"LC_plasticizer\"\n    ],\n    \"fitted_expression\": \"2.31716*LC_antioxidant - 0.0221486*LC_plasticizer + 9.97371*v3*w1 - 1.21576*v3 - 1.1444*w1 + 1.1465\",\n    \"train_rmse\": 0.05248,\n    \"inner_cv_rmse\": 0.06489,\n    \"val_rmse\": 0.11303,\n    \"complexity_ops\": 11,\n    \"error\": null\n  }\n]\n\nPropose 8 NEW or IMPROVED candidate models (avoid exact duplicates) to reduce validation and cross-validation RMSE. Return ONLY the JSON array.",
+      "raw_response": "[\n  {\n    \"id\": \"r2_r4_plastic\",\n    \"basis_terms\": [\n      \"w1/v3\",\n      \"v1/v3\",\n      \"w4/v4\",\n      \"XLD\",\n      \"LC_plasticizer\"\n    ],\n    \"rationale\": \"Adds plasticizer to the best validation ratio model to capture additional linear structure without changing core ratio terms.\"\n  },\n  {\n    \"id\": \"r2_r4_slim_plastic\",\n    \"basis_terms\": [\n      \"v1/v3\",\n      \"w4/v4\",\n      \"XLD\",\n      \"LC_plasticizer\"\n    ],\n    \"rationale\": \"Removes the unstable w1/v3 term from the best model and retains plasticizer for a lower-variance four-term fit.\"\n  },\n  {\n    \"id\": \"r2_r4_logXLD_plastic\",\n    \"basis_terms\": [\n      \"w1/v3\",\n      \"v1/v3\",\n      \"w4/v4\",\n      \"log(XLD)\",\n      \"LC_plasticizer\"\n    ],\n    \"rationale\": \"Uses log(XLD) to smooth the strong XLD effect while preserving the successful ratio and plasticizer terms.\"\n  },\n  {\n    \"id\": \"r2_r4_quadXLD\",\n    \"basis_terms\": [\n      \"w1/v3\",\n      \"v1/v3\",\n      \"w4/v4\",\n      \"XLD\",\n      \"XLD**2\"\n    ],\n    \"rationale\": \"Adds a quadratic XLD term to allow curvature in the strongest predictor while retaining the best ratio basis.\"\n  },\n  {\n    \"id\": \"r2_r4_w4v3_plastic\",\n    \"basis_terms\": [\n      \"w1/v3\",\n      \"v1/v3\",\n      \"w4/v3\",\n      \"XLD\",\n      \"LC_plasticizer\"\n    ],\n    \"rationale\": \"Replaces w4/v4 with w4/v3 to test an alternate denominator while keeping plasticizer and the main XLD relation.\"\n  },\n  {\n    \"id\": \"r2_r4_w1v4_plastic\",\n    \"basis_terms\": [\n      \"w1/v4\",\n      \"v1/v3\",\n      \"w4/v4\",\n      \"XLD\",\n      \"LC_plasticizer\"\n    ],\n    \"rationale\": \"Uses w1/v4 instead of w1/v3 to reduce reliance on the shared v3 denominator and improve ratio-model stability.\"\n  },\n  {\n    \"id\": \"r2_r4_antiox\",\n    \"basis_terms\": [\n      \"w1/v3\",\n      \"v1/v3\",\n      \"w4/v4\",\n      \"XLD\",\n      \"LC_antioxidant\"\n    ],\n    \"rationale\": \"Tests antioxidant loading alongside the best ratio model since it had a strong fitted effect in earlier candidates.\"\n  },\n  {\n    \"id\": \"r2_cand3_slim\",\n    \"basis_terms\": [\n      \"w1*v3\",\n      \"v3\",\n      \"XLD\",\n      \"LC_plasticizer\"\n    ],\n    \"rationale\": \"Regularizes the earlier cand3 structure by dropping LC_antioxidant and nonessential w1 terms to reduce validation overfitting.\"\n  }\n]",
+      "api_meta": {
+        "response_model": "deepseek-flash",
+        "usage": {
+          "prompt_tokens": 1884,
+          "completion_tokens": 4271,
+          "total_tokens": 6155,
+          "prompt_tokens_details": {
+            "cached_tokens": 512
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 3563
+          },
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 1372
+        },
+        "finish_reason": "stop"
+      },
+      "parse_error": null,
+      "n_new_candidates": 8
+    }
+  ],
+  "total_candidates_evaluated": 24,
+  "valid_candidates_count": 24,
+  "selected": {
+    "id": "r2_r4_logXLD_plastic",
+    "basis_terms": [
+      "w1/v3",
+      "v1/v3",
+      "w4/v4",
+      "log(XLD)",
+      "LC_plasticizer"
+    ],
+    "rationale": "Uses log(XLD) to smooth the strong XLD effect while preserving the successful ratio and plasticizer terms.",
+    "round": 2,
+    "expression": "-0.0139165*LC_plasticizer - 0.0897779*v1/v3 - 0.611606*log(XLD) + 1.75345 + 0.133102*w4/v4 - 0.148756*w1/v3",
+    "coefficients": [
+      1.7534491294785715,
+      -0.14875631976044798,
+      -0.08977792569338477,
+      0.13310194969530795,
+      -0.6116056307770023,
+      -0.013916471142377148
+    ],
+    "train_metrics": {
+      "rmse": 0.05776473184855206,
+      "mae": 0.04387403026480593,
+      "r2": 0.3632627026835603
+    },
+    "val_metrics": {
+      "rmse": 0.07678169566659332,
+      "mae": 0.07347960564183814,
+      "r2": -0.2647063797999263
+    },
+    "inner_cv_rmse": 0.07551295724439262,
+    "complexity": {
+      "operation_count": 14,
+      "symbol_count": 7,
+      "n_params": 6,
+      "complexity_score": 17.5
+    },
+    "physics_audit": {
+      "parse_ok": true,
+      "domain_safe": true,
+      "train_finite_fraction": 1.0,
+      "box_finite_fraction": 1.0,
+      "positive_over_train_box": true,
+      "pred_train_min": 0.7241803694793666,
+      "pred_train_max": 0.9274563044550383,
+      "pred_box_min": 0.5761279762034097,
+      "pred_box_max": 1.3113991411472363,
+      "monotonicity_pass_rate": 0.5,
+      "any_violation": true,
+      "checks": [
+        {
+          "feature": "XLD",
+          "expected_direction": "decreasing",
+          "status": "satisfied",
+          "pass": true,
+          "violation_fraction": 0.0,
+          "checked_range": [
+            2.8661,
+            4.1238
+          ]
+        },
+        {
+          "feature": "LC_plasticizer",
+          "expected_direction": "increasing",
+          "status": "violated",
+          "pass": false,
+          "violation_fraction": 1.0,
+          "checked_range": [
+            7.44,
+            13.03
+          ]
+        }
+      ]
+    },
+    "selection_loss": 1.0527704711539116,
+    "error": null,
+    "test_metrics": {
+      "rmse": 0.05499680529398082,
+      "mae": 0.0485031324287781,
+      "r2": 0.3895456698029087
+    }
+  },
+  "shortlist_top10": [
+    {
+      "id": "r2_r4_logXLD_plastic",
+      "basis_terms": [
+        "w1/v3",
+        "v1/v3",
+        "w4/v4",
+        "log(XLD)",
+        "LC_plasticizer"
+      ],
+      "rationale": "Uses log(XLD) to smooth the strong XLD effect while preserving the successful ratio and plasticizer terms.",
+      "round": 2,
+      "expression": "-0.0139165*LC_plasticizer - 0.0897779*v1/v3 - 0.611606*log(XLD) + 1.75345 + 0.133102*w4/v4 - 0.148756*w1/v3",
+      "coefficients": [
+        1.7534491294785715,
+        -0.14875631976044798,
+        -0.08977792569338477,
+        0.13310194969530795,
+        -0.6116056307770023,
+        -0.013916471142377148
+      ],
+      "train_metrics": {
+        "rmse": 0.05776473184855206,
+        "mae": 0.04387403026480593,
+        "r2": 0.3632627026835603
+      },
+      "val_metrics": {
+        "rmse": 0.07678169566659332,
+        "mae": 0.07347960564183814,
+        "r2": -0.2647063797999263
+      },
+      "inner_cv_rmse": 0.07551295724439262,
+      "complexity": {
+        "operation_count": 14,
+        "symbol_count": 7,
+        "n_params": 6,
+        "complexity_score": 17.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7241803694793666,
+        "pred_train_max": 0.9274563044550383,
+        "pred_box_min": 0.5761279762034097,
+        "pred_box_max": 1.3113991411472363,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.0527704711539116,
+      "error": null
+    },
+    {
+      "id": "r2_r4_plastic",
+      "basis_terms": [
+        "w1/v3",
+        "v1/v3",
+        "w4/v4",
+        "XLD",
+        "LC_plasticizer"
+      ],
+      "rationale": "Adds plasticizer to the best validation ratio model to capture additional linear structure without changing core ratio terms.",
+      "round": 2,
+      "expression": "-0.0131983*LC_plasticizer - 0.163692*XLD - 0.0869375*v1/v3 + 1.55362 + 0.137303*w4/v4 - 0.160292*w1/v3",
+      "coefficients": [
+        1.5536225351158544,
+        -0.1602921175663819,
+        -0.08693747897391385,
+        0.1373027516085555,
+        -0.16369191965841773,
+        -0.013198314209405199
+      ],
+      "train_metrics": {
+        "rmse": 0.05916374658477674,
+        "mae": 0.04517405732961162,
+        "r2": 0.3320466953675375
+      },
+      "val_metrics": {
+        "rmse": 0.07693632610409978,
+        "mae": 0.07398977545839705,
+        "r2": -0.26980548630191725
+      },
+      "inner_cv_rmse": 0.07703241374885902,
+      "complexity": {
+        "operation_count": 13,
+        "symbol_count": 7,
+        "n_params": 6,
+        "complexity_score": 16.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7243802478261616,
+        "pred_train_max": 0.9115647416397373,
+        "pred_box_min": 0.5646491370654841,
+        "pred_box_max": 1.299718907197837,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.063390653715911,
+      "error": null
+    },
+    {
+      "id": "r2_r4_w1v4_plastic",
+      "basis_terms": [
+        "w1/v4",
+        "v1/v3",
+        "w4/v4",
+        "XLD",
+        "LC_plasticizer"
+      ],
+      "rationale": "Uses w1/v4 instead of w1/v3 to reduce reliance on the shared v3 denominator and improve ratio-model stability.",
+      "round": 2,
+      "expression": "-0.0112058*LC_plasticizer - 0.161047*XLD - 0.0806225*v1/v3 + 1.4938 - 0.0652666*w1/v4 + 0.218892*w4/v4",
+      "coefficients": [
+        1.4938040517427722,
+        -0.06526662787887906,
+        -0.08062246629993351,
+        0.21889162172220064,
+        -0.16104670662606005,
+        -0.01120582919398693
+      ],
+      "train_metrics": {
+        "rmse": 0.05790159169216097,
+        "mae": 0.04388601017234389,
+        "r2": 0.36024193214100586
+      },
+      "val_metrics": {
+        "rmse": 0.0818441728922924,
+        "mae": 0.07966472899793511,
+        "r2": -0.43697707528122964
+      },
+      "inner_cv_rmse": 0.07335779724660457,
+      "complexity": {
+        "operation_count": 13,
+        "symbol_count": 7,
+        "n_params": 6,
+        "complexity_score": 16.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7315124922383491,
+        "pred_train_max": 0.9092294774344426,
+        "pred_box_min": 0.6002956735956518,
+        "pred_box_max": 1.3082044293439048,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.077836413893396,
+      "error": null
+    },
+    {
+      "id": "r4_w4_ratio",
+      "basis_terms": [
+        "w1/v3",
+        "v1/v3",
+        "w4/v4",
+        "XLD"
+      ],
+      "rationale": "Replaces the small w3/v4 contribution in candidate 7 with w4/v4 to represent relative w/v balance more compactly.",
+      "round": 1,
+      "expression": "-0.151074*XLD - 0.0717186*v1/v3 + 1.36439 + 0.181277*w4/v4 - 0.255938*w1/v3",
+      "coefficients": [
+        1.3643872968849504,
+        -0.2559376344336925,
+        -0.07171855381894633,
+        0.18127712333326676,
+        -0.15107362712297995
+      ],
+      "train_metrics": {
+        "rmse": 0.06158102803505475,
+        "mae": 0.046421037021803925,
+        "r2": 0.2763498842048151
+      },
+      "val_metrics": {
+        "rmse": 0.08021647760809973,
+        "mae": 0.07873066626628869,
+        "r2": -0.38038899063622567
+      },
+      "inner_cv_rmse": 0.07603906441176911,
+      "complexity": {
+        "operation_count": 11,
+        "symbol_count": 6,
+        "n_params": 5,
+        "complexity_score": 14.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7474761602371833,
+        "pred_train_max": 0.9236049291845779,
+        "pred_box_min": 0.40620354269934283,
+        "pred_box_max": 1.2556219436876737,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          }
+        ]
+      },
+      "selection_loss": 1.082137214027666,
+      "error": null
+    },
+    {
+      "id": "r2_r4_slim_plastic",
+      "basis_terms": [
+        "v1/v3",
+        "w4/v4",
+        "XLD",
+        "LC_plasticizer"
+      ],
+      "rationale": "Removes the unstable w1/v3 term from the best model and retains plasticizer for a lower-variance four-term fit.",
+      "round": 2,
+      "expression": "-0.0143375*LC_plasticizer - 0.164072*XLD - 0.09308*v1/v3 + 1.5728 + 0.0484354*w4/v4",
+      "coefficients": [
+        1.5727984167741207,
+        -0.09308002086781092,
+        0.04843539576305079,
+        -0.16407151538546078,
+        -0.014337523228605107
+      ],
+      "train_metrics": {
+        "rmse": 0.05951949149613655,
+        "mae": 0.04534924143375209,
+        "r2": 0.3239898904164531
+      },
+      "val_metrics": {
+        "rmse": 0.07956536540161505,
+        "mae": 0.0773304940958818,
+        "r2": -0.3580708723570789
+      },
+      "inner_cv_rmse": 0.07763303369569818,
+      "complexity": {
+        "operation_count": 10,
+        "symbol_count": 6,
+        "n_params": 5,
+        "complexity_score": 13.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7259150195073844,
+        "pred_train_max": 0.9091365463735454,
+        "pred_box_min": 0.6996450020279962,
+        "pred_box_max": 1.1214040053497967,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.0870988264450003,
+      "error": null
+    },
+    {
+      "id": "r3_ratio_plastic",
+      "basis_terms": [
+        "w1/v3",
+        "v1/v3",
+        "XLD",
+        "LC_plasticizer"
+      ],
+      "rationale": "Adds the plasticizer variable that appears in several low-validation fits as a linear correction to the strong XLD and ratio terms.",
+      "round": 1,
+      "expression": "-0.0145944*LC_plasticizer - 0.161619*XLD - 0.0948467*v1/v3 + 1.57497 + 0.0765732*w1/v3",
+      "coefficients": [
+        1.5749702788177569,
+        0.07657318729359777,
+        -0.09484668371244025,
+        -0.16161861996200594,
+        -0.014594353471970842
+      ],
+      "train_metrics": {
+        "rmse": 0.059972859469685745,
+        "mae": 0.04565215226711336,
+        "r2": 0.3136521479216672
+      },
+      "val_metrics": {
+        "rmse": 0.08121666328010611,
+        "mae": 0.07960766004473122,
+        "r2": -0.41502657821605426
+      },
+      "inner_cv_rmse": 0.07841812618294455,
+      "complexity": {
+        "operation_count": 10,
+        "symbol_count": 5,
+        "n_params": 5,
+        "complexity_score": 12.5
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7281872588067495,
+        "pred_train_max": 0.9088312547939387,
+        "pred_box_min": 0.7218441541210658,
+        "pred_box_max": 1.017092628203508,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.104525179766724,
+      "error": null
+    },
+    {
+      "id": "r2_r4_w4v3_plastic",
+      "basis_terms": [
+        "w1/v3",
+        "v1/v3",
+        "w4/v3",
+        "XLD",
+        "LC_plasticizer"
+      ],
+      "rationale": "Replaces w4/v4 with w4/v3 to test an alternate denominator while keeping plasticizer and the main XLD relation.",
+      "round": 2,
+      "expression": "-0.0109042*LC_plasticizer - 0.156645*XLD - 0.0799215*v1/v3 + 1.46797 - 0.234716*w1/v3 + 0.843604*w4/v3",
+      "coefficients": [
+        1.4679725332060676,
+        -0.23471636686041963,
+        -0.07992148273354066,
+        0.8436044198307883,
+        -0.1566449210683699,
+        -0.010904172739243
+      ],
+      "train_metrics": {
+        "rmse": 0.057594046485084247,
+        "mae": 0.043773503559327145,
+        "r2": 0.36702005306492747
+      },
+      "val_metrics": {
+        "rmse": 0.08623122765943239,
+        "mae": 0.08425684335714526,
+        "r2": -0.5951570575250154
+      },
+      "inner_cv_rmse": 0.07312568942125226,
+      "complexity": {
+        "operation_count": 13,
+        "symbol_count": 6,
+        "n_params": 6,
+        "complexity_score": 16.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7356910775481998,
+        "pred_train_max": 0.9060248755763283,
+        "pred_box_min": 0.6304531206234487,
+        "pred_box_max": 1.1844039477645365,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.109724936144447,
+      "error": null
+    },
+    {
+      "id": "r2_cand3_slim",
+      "basis_terms": [
+        "w1*v3",
+        "v3",
+        "XLD",
+        "LC_plasticizer"
+      ],
+      "rationale": "Regularizes the earlier cand3 structure by dropping LC_antioxidant and nonessential w1 terms to reduce validation overfitting.",
+      "round": 2,
+      "expression": "-0.0121613*LC_plasticizer - 0.151216*XLD + 1.82706*v3*w1 - 0.554038*v3 + 1.58818",
+      "coefficients": [
+        1.5881840804714444,
+        1.8270606786879977,
+        -0.5540383569975161,
+        -0.15121581375808035,
+        -0.012161345990671034
+      ],
+      "train_metrics": {
+        "rmse": 0.0635655989046251,
+        "mae": 0.05518949012975318,
+        "r2": 0.2289561937861354
+      },
+      "val_metrics": {
+        "rmse": 0.09242355918720159,
+        "mae": 0.09016599587998272,
+        "r2": -0.8324818819757926
+      },
+      "inner_cv_rmse": 0.07051032660742822,
+      "complexity": {
+        "operation_count": 9,
+        "symbol_count": 4,
+        "n_params": 5,
+        "complexity_score": 11.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.7568225753004739,
+        "pred_train_max": 0.9200993377413,
+        "pred_box_min": 0.7275189840686818,
+        "pred_box_max": 1.0117769616581844,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.1405143868895466,
+      "error": null
+    },
+    {
+      "id": "r1_ratio_simple",
+      "basis_terms": [
+        "w1/v3",
+        "v1/v3",
+        "XLD"
+      ],
+      "rationale": "Drops the negligible w3/v4 contribution from the best validation candidate to reduce variance while retaining the dominant XLD and v-normalized w1/v1 signals.",
+      "round": 1,
+      "expression": "-0.146416*XLD - 0.0803272*v1/v3 + 1.36621 + 0.0539295*w1/v3",
+      "coefficients": [
+        1.3662069699106123,
+        0.053929527632265,
+        -0.08032716127615223,
+        -0.14641638120614003
+      ],
+      "train_metrics": {
+        "rmse": 0.062977320558361,
+        "mae": 0.047303057102268474,
+        "r2": 0.243161659594212
+      },
+      "val_metrics": {
+        "rmse": 0.08840218919137532,
+        "mae": 0.08709316935891914,
+        "r2": -0.6764876228312169
+      },
+      "inner_cv_rmse": 0.07731945396778975,
+      "complexity": {
+        "operation_count": 8,
+        "symbol_count": 4,
+        "n_params": 4,
+        "complexity_score": 10.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.756020505181137,
+        "pred_train_max": 0.9216113078477426,
+        "pred_box_min": 0.7366385229170986,
+        "pred_box_max": 0.9681286686049241,
+        "monotonicity_pass_rate": 1.0,
+        "any_violation": false,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "neutral_absent",
+            "pass": true,
+            "violation_fraction": 0.0
+          }
+        ]
+      },
+      "selection_loss": 1.152288746403606,
+      "error": null
+    },
+    {
+      "id": "r5_cand4_slim",
+      "basis_terms": [
+        "w3",
+        "v4",
+        "XLD",
+        "LC_plasticizer"
+      ],
+      "rationale": "Removes the near-zero w3/v4 term from candidate 4, simplifying the model while preserving its lowest-validation linear structure.",
+      "round": 1,
+      "expression": "-0.0114789*LC_plasticizer - 0.142381*XLD - 0.677088*v4 + 0.323174*w3 + 1.4569",
+      "coefficients": [
+        1.4569002561381672,
+        0.3231743018347563,
+        -0.6770879677329593,
+        -0.14238055284932133,
+        -0.011478927044429843
+      ],
+      "train_metrics": {
+        "rmse": 0.06427200195502346,
+        "mae": 0.055940197499712345,
+        "r2": 0.21172378676152726
+      },
+      "val_metrics": {
+        "rmse": 0.09407083445746292,
+        "mae": 0.091403271701543,
+        "r2": -0.8983850467710812
+      },
+      "inner_cv_rmse": 0.0734857542546262,
+      "complexity": {
+        "operation_count": 8,
+        "symbol_count": 4,
+        "n_params": 5,
+        "complexity_score": 10.0
+      },
+      "physics_audit": {
+        "parse_ok": true,
+        "domain_safe": true,
+        "train_finite_fraction": 1.0,
+        "box_finite_fraction": 1.0,
+        "positive_over_train_box": true,
+        "pred_train_min": 0.76456931314,
+        "pred_train_max": 0.9167883944,
+        "pred_box_min": 0.7397151809300301,
+        "pred_box_max": 0.9949248514735604,
+        "monotonicity_pass_rate": 0.5,
+        "any_violation": true,
+        "checks": [
+          {
+            "feature": "XLD",
+            "expected_direction": "decreasing",
+            "status": "satisfied",
+            "pass": true,
+            "violation_fraction": 0.0,
+            "checked_range": [
+              2.8661,
+              4.1238
+            ]
+          },
+          {
+            "feature": "LC_plasticizer",
+            "expected_direction": "increasing",
+            "status": "violated",
+            "pass": false,
+            "violation_fraction": 1.0,
+            "checked_range": [
+              7.44,
+              13.03
+            ]
+          }
+        ]
+      },
+      "selection_loss": 1.1715258933922237,
+      "error": null
+    }
+  ],
+  "rejected_examples": []
+}

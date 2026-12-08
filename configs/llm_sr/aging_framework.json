@@ -1,0 +1,26 @@
+{
+  "description": "Paper-aligned LLM-SR scaffold configuration for the polymer aging task.",
+  "targets": [
+    "Fe",
+    "Hardness"
+  ],
+  "default_fold": 3,
+  "provider": "template",
+  "llm_provider_options": [
+    "template",
+    "qwen"
+  ],
+  "llm_model": "qwen3-max",
+  "api_base": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+  "api_key_env": "DASHSCOPE_API_KEY",
+  "candidate_count": 8,
+  "llm_retries": 3,
+  "refinement_rounds": 1,
+  "notes": [
+    "This config defines the framework only.",
+    "Candidate transforms are numerically instantiated into explicit expressions during diagnostics.",
+    "Final candidate formulas are intentionally not fixed in the repository because they may vary across runs.",
+    "Framework success is defined by executable workflow outputs rather than one exact symbolic string.",
+    "Qwen-backed runs use retry, normalization, deduplication, validation-aware scoring, and one refinement round by default."
+  ]
+}

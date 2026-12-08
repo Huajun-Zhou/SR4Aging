@@ -1,0 +1,50 @@
+{
+  "raw_rows": 37,
+  "manifest_exists": true,
+  "canonical_splits": {
+    "train": {
+      "Fe_fold_1.txt": 25,
+      "Fe_fold_2.txt": 25,
+      "Fe_fold_3.txt": 26,
+      "Fe_fold_4.txt": 26,
+      "Fe_fold_5.txt": 26,
+      "Hardness_fold_1.txt": 25,
+      "Hardness_fold_2.txt": 25,
+      "Hardness_fold_3.txt": 26,
+      "Hardness_fold_4.txt": 26,
+      "Hardness_fold_5.txt": 26
+    },
+    "val": {
+      "Fe_fold_1.txt": 4,
+      "Fe_fold_2.txt": 4,
+      "Fe_fold_3.txt": 4,
+      "Fe_fold_4.txt": 4,
+      "Fe_fold_5.txt": 4,
+      "Hardness_fold_1.txt": 4,
+      "Hardness_fold_2.txt": 4,
+      "Hardness_fold_3.txt": 4,
+      "Hardness_fold_4.txt": 4,
+      "Hardness_fold_5.txt": 4
+    },
+    "test": {
+      "Fe_fold_1.txt": 8,
+      "Fe_fold_2.txt": 8,
+      "Fe_fold_3.txt": 7,
+      "Fe_fold_4.txt": 7,
+      "Fe_fold_5.txt": 7,
+      "Hardness_fold_1.txt": 8,
+      "Hardness_fold_2.txt": 8,
+      "Hardness_fold_3.txt": 7,
+      "Hardness_fold_4.txt": 7,
+      "Hardness_fold_5.txt": 7
+    }
+  },
+  "derived_packages": {
+    "srsd_xld_inv": true,
+    "srsd_v3_ln": true
+  },
+  "paper_artifacts": {
+    "metrics_table": true,
+    "diagnostic_report": true
+  }
+}

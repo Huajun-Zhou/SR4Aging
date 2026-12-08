@@ -1,0 +1,3 @@
+equation_id,target,expression,status,source,notes
+Eq. (3),Fe,"Fe = 0.157 + (2.44 - 0.35*w4 + 16.33*w4**2)/XLD - 1.15*w2",machine_readable,paper_artifacts/llm/fe_formula_report.json,"Five-parameter consensus fracture-elongation equation reported as Eq. (3) in the revised manuscript (strictly leak-free per-fold G4 equations are archived in paper_artifacts/revision/llm_ablation/)."
+Eq. (4),Shore A hardness,"H = 33.94 + 12.63*XLD + 0.192/v3 - 127.35*w4 + 1180.94*w4**2",machine_readable,paper_artifacts/llm/hardness_formula_report.json,"Five-parameter consensus Shore A hardness equation reported as Eq. (4) in the revised manuscript (strictly leak-free per-fold G4 equations are archived in paper_artifacts/revision/llm_ablation/)."
